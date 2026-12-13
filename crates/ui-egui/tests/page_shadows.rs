@@ -1,8 +1,8 @@
 //! Decorative page shadows are app preferences, never PDF edits.
 
 use egui_kittest::{Harness, kittest::Queryable};
-use pdfcraft_ui_egui::PdfCraftApp;
-use pdfcraft_ui_egui::settings::{PdfCraftSettings, import_json};
+use pdfcraft_ui_egui::PDFgearApp;
+use pdfcraft_ui_egui::settings::{PDFgearSettings, import_json};
 
 /// Whether some pixel of the viewport outside every page rectangle differs between the two frames:
 /// the shadow band round the pages.
@@ -149,8 +149,8 @@ fn rendered_page_content_is_identical_with_and_without_decoration() {
 /// Step until the pixels outside the viewport (the Pages sidebar) have not changed for a while. The
 /// sidebar fills its thumbnails in on its own schedule and `render_pending` does not cover them: a
 /// thumbnail that arrived between the two renders made them differ outside the pages.
-fn settle_sidebar(h: &mut Harness<'static, PdfCraftApp>) {
-    let outside = |h: &mut Harness<'static, PdfCraftApp>| {
+fn settle_sidebar(h: &mut Harness<'static, PDFgearApp>) {
+    let outside = |h: &mut Harness<'static, PDFgearApp>| {
         let viewport = h.state().views[0].viewport_rect();
         let image = h.render().unwrap();
         let (left, right) = (viewport.left().floor() as u32, viewport.right().ceil() as u32);
@@ -175,7 +175,7 @@ fn settle_sidebar(h: &mut Harness<'static, PdfCraftApp>) {
     }
 }
 
-fn harness(theme: &str) -> Harness<'static, PdfCraftApp> {
+fn harness(theme: &str) -> Harness<'static, PDFgearApp> {
     let theme = theme.to_string();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         install_runtime(&cc.egui_ctx);
@@ -227,10 +227,10 @@ fn pdf() -> Vec<u8> {
 #[test]
 fn page_shadow_preference_round_trips_and_ignores_invalid_settings() {
     let mut app = new_app();
-    let enabled = |app: &PdfCraftApp| app.settings_snapshot().behavior.show_page_edge_shadows;
-    let restore_json = |app: &mut PdfCraftApp, json: &str| app.apply_settings(&import_json(json).0);
+    let enabled = |app: &PDFgearApp| app.settings_snapshot().behavior.show_page_edge_shadows;
+    let restore_json = |app: &mut PDFgearApp, json: &str| app.apply_settings(&import_json(json).0);
     assert_eq!(enabled(&app), Some(true));
-    app.apply_settings(&PdfCraftSettings::default());
+    app.apply_settings(&PDFgearSettings::default());
     assert_eq!(enabled(&app), Some(true));
     for value in [false, true] {
         app.set_option(&egui::Context::default(), "show_page_edge_shadows", if value { "true" } else { "false" }).unwrap();
@@ -256,7 +256,7 @@ trait AppHarness {
     fn set_option(&mut self, key: &str, value: &str) -> Result<(), String>;
 }
 
-impl AppHarness for egui_kittest::Harness<'_, pdfcraft_ui_egui::PdfCraftApp> {
+impl AppHarness for egui_kittest::Harness<'_, pdfcraft_ui_egui::PDFgearApp> {
     fn set_option(&mut self, key: &str, value: &str) -> Result<(), String> {
         let ctx = self.ctx.clone();
         self.state_mut().set_option(&ctx, key, value)

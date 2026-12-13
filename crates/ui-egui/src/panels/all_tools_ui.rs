@@ -18,7 +18,7 @@ use egui::Color32;
 use pdfcraft_engine::catalog::{self, Availability, TOOL_CATEGORIES, ToolGroup};
 
 use super::tools::Rows;
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// Item names a tile lists when the search found the tool by them.
 const MATCHES_SHOWN: usize = 2;
@@ -80,7 +80,7 @@ fn tile(g: &'static ToolGroup, items: &[&'static str]) -> Tile<'static> {
 
 /// Draw the view over the workspace: the title with Collapse, the search field, and each
 /// category's tiles that match the search. Choosing a tile opens that tool's panel.
-pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut PDFgearApp, ui: &mut egui::Ui) {
     let mut chosen = None;
     let mut escape = false;
     Panel::new(tl!("All tools").to_owned())

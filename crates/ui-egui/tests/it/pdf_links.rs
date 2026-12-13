@@ -6,9 +6,9 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_engine::LinkAction;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     // 60 fps steps, so two clicks fall inside egui's double-click window.
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(1.0 / 60.0).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -24,13 +24,13 @@ fn harness() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
+fn at(h: &Harness<'static, PDFgearApp>, x: f32, y: f32) -> Pos2 {
     let r = h.state().views[0].page_screen_rect(0).unwrap();
     let k = r.width() / 300.0;
     r.min + egui::vec2(x * k, y * k)
 }
 
-fn drag(h: &mut Harness<'static, PdfCraftApp>, a: Pos2, b: Pos2) {
+fn drag(h: &mut Harness<'static, PDFgearApp>, a: Pos2, b: Pos2) {
     h.hover_at(a);
     h.run_steps(1);
     h.drag_at(a);
@@ -43,7 +43,7 @@ fn drag(h: &mut Harness<'static, PdfCraftApp>, a: Pos2, b: Pos2) {
     h.run_steps(3);
 }
 
-fn double_click(h: &mut Harness<'static, PdfCraftApp>, c: Pos2) {
+fn double_click(h: &mut Harness<'static, PDFgearApp>, c: Pos2) {
     h.hover_at(c);
     h.run_steps(1);
     for _ in 0..2 {
@@ -55,13 +55,13 @@ fn double_click(h: &mut Harness<'static, PdfCraftApp>, c: Pos2) {
     h.run_steps(2);
 }
 
-fn links(h: &Harness<'static, PdfCraftApp>) -> Vec<pdfcraft_engine::LinkItem> {
+fn links(h: &Harness<'static, PDFgearApp>) -> Vec<pdfcraft_engine::LinkItem> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().links().to_vec()
 }
 
 /// Types the address over Link Properties' URL field, which starts with the scheme.
-fn type_url(h: &mut Harness<'static, PdfCraftApp>) {
+fn type_url(h: &mut Harness<'static, PDFgearApp>) {
     h.get_by_role_and_label(Role::TextInput, "Link URL").click();
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -71,7 +71,7 @@ fn type_url(h: &mut Harness<'static, PdfCraftApp>) {
 }
 
 /// Draws a link over `a`..`b` with the Link tool and confirms the dialog with a web address.
-fn draw_web_link(h: &mut Harness<'static, PdfCraftApp>, a: Pos2, b: Pos2) {
+fn draw_web_link(h: &mut Harness<'static, PDFgearApp>, a: Pos2, b: Pos2) {
     assert!(h.execute("edit.link"));
     drag(h, a, b);
     h.get_by_role_and_label(Role::Dialog, "Create Link");
@@ -149,7 +149,7 @@ fn an_appearance_edit_keeps_the_destination_as_written() {
     });
     h.run_steps(6);
     let positioned = LinkTarget::Page(0, DestView::Xyz { left: Some(100.0), top: Some(300.0), zoom: Some(2.0) });
-    let target = |h: &Harness<'static, PdfCraftApp>| {
+    let target = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().info.links[0].target.clone()
     };
@@ -195,7 +195,7 @@ fn removing_all_links_and_undo() {
     assert_eq!(links(&h).len(), 1);
 }
 
-fn right_click(h: &mut Harness<'static, PdfCraftApp>, p: Pos2) {
+fn right_click(h: &mut Harness<'static, PDFgearApp>, p: Pos2) {
     h.hover_at(p);
     h.run_steps(1);
     h.event(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Secondary, pressed: true, modifiers: Default::default() });

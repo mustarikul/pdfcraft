@@ -4,13 +4,13 @@
 //! up to a minute of unsaved edits. Now it is reported, the app is put back in a state the next
 //! frame can draw, and unsaved documents are written to the recovery folder at once.
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// Frames in a row that may panic before the guard lets the panic end the app, as it did before.
 /// By then every unsaved document has been snapshotted, so the next start offers to recover it.
 const MAX_PANICKING_FRAMES: u32 = 3;
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Before `logic`. While the window is hidden eframe runs `logic` without `ui`, so a
     /// `logic` that ran cleanly with no `ui` after it ends the run of panicking frames here.
     pub(crate) fn begin_logic(&mut self) {
@@ -34,7 +34,7 @@ impl PdfCraftApp {
     }
 
     /// Run one part of the frame (`logic` or `ui`) under the guard.
-    pub(crate) fn guarded_frame(&mut self, ctx: &egui::Context, part: impl FnOnce(&mut PdfCraftApp)) {
+    pub(crate) fn guarded_frame(&mut self, ctx: &egui::Context, part: impl FnOnce(&mut PDFgearApp)) {
         if let Err(message) = pdfcraft_engine::guard(|| part(self)) {
             self.after_frame_panic(ctx, &message);
         }
@@ -106,7 +106,7 @@ pub(crate) enum FramePart {
 }
 
 #[cfg(test)]
-impl PdfCraftApp {
+impl PDFgearApp {
     pub(crate) fn injected_panic(&mut self, part: FramePart) {
         if self.panic_next == Some(part) {
             panic!("injected {part:?} panic");
@@ -149,21 +149,21 @@ mod tests {
     }
 
     /// An app built through `with_host`, with recovery in `dir` when given.
-    fn app(dir: Option<&std::path::Path>) -> PdfCraftApp {
+    fn app(dir: Option<&std::path::Path>) -> PDFgearApp {
         let wake = craft::host::Wake::none();
         let (intake, _) = craft::platform::open::FileIntake::new(wake.clone());
         let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
         let watch = craft::platform::watch::FileWatch::new(wake.clone());
         let services = crate::AppServices::new(wake, clipboard, dir.map(std::path::Path::to_path_buf), None, intake, watch);
-        let info = craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" };
-        PdfCraftApp::with_host(std::sync::Arc::new(craft::host::Host::builder(info).build()), services)
+        let info = craft::host::AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" };
+        PDFgearApp::with_host(std::sync::Arc::new(craft::host::Host::builder(info).build()), services)
     }
 
     /// Two tabs, the second with an unsaved edit, and the About dialog open when `about`.
-    fn harness(store: &Store, about: bool) -> Harness<'static, PdfCraftApp> {
+    fn harness(store: &Store, about: bool) -> Harness<'static, PDFgearApp> {
         let dir = store.0.clone();
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             {
                 let mut app = app(Some(&dir));
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();

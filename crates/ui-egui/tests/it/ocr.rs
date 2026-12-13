@@ -9,15 +9,15 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_engine::ocr::{OcrPage, OcrSettings, PlacedWord};
 use pdfcraft_engine::{AddedText, Edit, Session, export};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 /// The app on a host whose jobs run at once and whose pickers answer from `files`.
-fn app_on(files: Arc<ScriptedFiles>) -> PdfCraftApp {
+fn app_on(files: Arc<ScriptedFiles>) -> PDFgearApp {
     crate::support::test_app(crate::support::host_with(Arc::new(InlineJobs), files))
 }
 
 /// Sets a field of the open dialog as the user editing that control would.
-fn set_field(h: &mut Harness<'_, PdfCraftApp>, field: &str, value: serde_json::Value) {
+fn set_field(h: &mut Harness<'_, PDFgearApp>, field: &str, value: serde_json::Value) {
     let ctx = h.ctx.clone();
     // PLAN: assumed `OpenDialog::id` and `DialogHost::open_dialogs`/`set_json_field` as listed in the framework's `DialogHost`.
     let id = h.state().dialogs.open_dialogs().first().expect("the dialog is open").id;
@@ -26,14 +26,14 @@ fn set_field(h: &mut Harness<'_, PdfCraftApp>, field: &str, value: serde_json::V
 }
 
 /// Presses OK of the open Recognize Text dialog.
-fn confirm_recognize(h: &mut Harness<'_, PdfCraftApp>) {
+fn confirm_recognize(h: &mut Harness<'_, PDFgearApp>) {
     let ctx = h.ctx.clone();
     assert!(h.state_mut().dialogs.confirm::<craft::ui::patterns::form_dialogs::HostedParamDialog>(&ctx), "OK was enabled");
     h.run_steps(3);
 }
 
 /// The text of the notice on screen.
-fn notice(h: &Harness<'_, PdfCraftApp>) -> String {
+fn notice(h: &Harness<'_, PDFgearApp>) -> String {
     // PLAN: assumed `support::shown_notice(&Harness) -> Option<String>` (pdf-chrome-w9).
     crate::support::shown_notice(h).unwrap_or_default()
 }
@@ -205,7 +205,7 @@ fn an_ocr_word_opens_for_editing_and_stays_open() {
         h.event(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
     }
     h.run_steps(4);
-    let opened = |h: &Harness<'_, PdfCraftApp>| h.state().views[0].session.line_editor.as_ref().map(|e| e.text.clone());
+    let opened = |h: &Harness<'_, PDFgearApp>| h.state().views[0].session.line_editor.as_ref().map(|e| e.text.clone());
     assert_eq!(opened(&h).as_deref(), Some("Recognize"));
     assert!(h.state().views[0].session.image_selection.is_none(), "the scan under the word isn't selected");
     h.hover_at(r.min + egui::vec2(300.0, 400.0) * k);
@@ -213,7 +213,7 @@ fn an_ocr_word_opens_for_editing_and_stays_open() {
     assert_eq!(opened(&h).as_deref(), Some("Recognize"), "moving the pointer away keeps the word open");
 }
 
-fn edit_harness(pdf: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn edit_harness(pdf: Vec<u8>) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -366,7 +366,7 @@ fn edit_recognizes_a_scan_only_outside_read_mode_and_beneath_no_dialog() {
     }
     let mut h = edit_harness(scan());
     let id = h.state().active_ids().unwrap().1;
-    let undo = |h: &Harness<'static, PdfCraftApp>| -> Option<String> { h.state().session.get(id).unwrap().can_undo().map(String::from) };
+    let undo = |h: &Harness<'static, PDFgearApp>| -> Option<String> { h.state().session.get(id).unwrap().can_undo().map(String::from) };
     // Read mode with the Edit tool still picked.
     assert!(h.execute("edit.edit_text"));
     h.set_option("mode", "read").unwrap();

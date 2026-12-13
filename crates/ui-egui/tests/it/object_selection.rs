@@ -3,7 +3,7 @@ use egui::{Key, Modifiers, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_engine::{AddedText, Edit, EditableObject};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 use crate::editing::{Copies, clipboard_app, copied_text};
 use crate::support::AppHarness as _;
@@ -49,24 +49,24 @@ fn fixture_with_background(clipping: bool, background: bool) -> Vec<u8> {
     out
 }
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     harness_with(false)
 }
 
-fn harness_with(clipping: bool) -> Harness<'static, PdfCraftApp> {
+fn harness_with(clipping: bool) -> Harness<'static, PDFgearApp> {
     harness_document(clipping, false)
 }
 
-fn harness_document(clipping: bool, background: bool) -> Harness<'static, PdfCraftApp> {
+fn harness_document(clipping: bool, background: bool) -> Harness<'static, PDFgearApp> {
     harness_copying(clipping, background).0
 }
 
 /// The harness with the clipboard its app copies to: each copy's flavours are recorded in the list.
-fn harness_copying(clipping: bool, background: bool) -> (Harness<'static, PdfCraftApp>, Copies) {
+fn harness_copying(clipping: bool, background: bool) -> (Harness<'static, PDFgearApp>, Copies) {
     harness_copying_step(clipping, background, 0.25)
 }
 
-fn harness_copying_step(clipping: bool, background: bool, step: f32) -> (Harness<'static, PdfCraftApp>, Copies) {
+fn harness_copying_step(clipping: bool, background: bool, step: f32) -> (Harness<'static, PDFgearApp>, Copies) {
     let copies = Copies::default();
     let sink = copies.clone();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(step).build_eframe(move |cc| {
@@ -97,15 +97,15 @@ fn harness_copying_step(clipping: bool, background: bool, step: f32) -> (Harness
     (h, copies)
 }
 
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
+fn at(h: &Harness<'static, PDFgearApp>, x: f32, y: f32) -> Pos2 {
     let r = h.state().views[0].page_screen_rect(0).unwrap();
     r.min + egui::vec2(x, y) * (r.width() / 400.0)
 }
-fn objects(h: &Harness<'static, PdfCraftApp>) -> Vec<EditableObject> {
+fn objects(h: &Harness<'static, PDFgearApp>) -> Vec<EditableObject> {
     let app = h.state();
     app.session.get(app.views[0].id).unwrap().editable_objects(0).unwrap()
 }
-fn click(h: &mut Harness<'static, PdfCraftApp>, p: Pos2, mods: Modifiers) {
+fn click(h: &mut Harness<'static, PDFgearApp>, p: Pos2, mods: Modifiers) {
     h.hover_at(p);
     h.run_steps(2);
     for pressed in [true, false] {
@@ -113,7 +113,7 @@ fn click(h: &mut Harness<'static, PdfCraftApp>, p: Pos2, mods: Modifiers) {
     }
     h.run_steps(4);
 }
-fn marquee(h: &mut Harness<'static, PdfCraftApp>) {
+fn marquee(h: &mut Harness<'static, PDFgearApp>) {
     let (a, b) = (at(h, 25.0, 45.0), at(h, 235.0, 175.0));
     h.hover_at(a);
     h.run_steps(2);
@@ -125,7 +125,7 @@ fn marquee(h: &mut Harness<'static, PdfCraftApp>) {
     h.run_steps(4);
     h.get_by_label("3 objects selected");
 }
-fn drag(h: &mut Harness<'static, PdfCraftApp>, a: Pos2, b: Pos2) {
+fn drag(h: &mut Harness<'static, PDFgearApp>, a: Pos2, b: Pos2) {
     h.hover_at(a);
     h.run_steps(2);
     h.drag_at(a);
@@ -528,23 +528,23 @@ fn a_double_click_on_a_grouped_paragraph_opens_it() {
     assert!(h.state().views[0].session.line_editor.is_some(), "the paragraph is open for typing");
 }
 
-fn texts(h: &Harness<'static, PdfCraftApp>, view: usize) -> Vec<String> {
+fn texts(h: &Harness<'static, PDFgearApp>, view: usize) -> Vec<String> {
     let app = h.state();
     app.session.get(app.views[view].id).unwrap().editable_objects(0).unwrap().into_iter().filter_map(|o| o.text).collect()
 }
 
-fn can_undo(h: &Harness<'static, PdfCraftApp>, view: usize) -> Option<String> {
+fn can_undo(h: &Harness<'static, PDFgearApp>, view: usize) -> Option<String> {
     let app = h.state();
     app.session.get(app.views[view].id).unwrap().can_undo().map(str::to_string)
 }
 
-fn keys(h: &mut Harness<'static, PdfCraftApp>, modifiers: Modifiers, key: Key) {
+fn keys(h: &mut Harness<'static, PDFgearApp>, modifiers: Modifiers, key: Key) {
     h.key_press_modifiers(modifiers, key);
     h.run_steps(4);
 }
 
 /// The paste chord: the platform answers the request with the text of the latest copy.
-fn paste(h: &mut Harness<'static, PdfCraftApp>, copies: &Copies) {
+fn paste(h: &mut Harness<'static, PDFgearApp>, copies: &Copies) {
     h.event(egui::Event::Paste(copied_text(copies).unwrap_or_default()));
     h.run_steps(4);
 }

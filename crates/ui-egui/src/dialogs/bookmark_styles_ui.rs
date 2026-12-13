@@ -10,7 +10,7 @@ use craft::ui::dialog::{Alert, DialogResult, HostedAlert, dialog_id};
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
 use craft::ui::runtime::env::Label;
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::side_panels::{PanelId, set_panel_visible};
 
 /// The levels offered: deeper outlines are rare, and each level needs a style of its own.
@@ -44,7 +44,7 @@ fn level_key(n: usize) -> String {
     format!("level{n}")
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Open New bookmarks from text styles for document `id`: its styles are read now, and the
     /// largest is offered for level 1 when there is more than one (headings are larger than the
     /// text around them; a single style has no headings to tell apart).

@@ -1,13 +1,23 @@
-//! The ArtCraft mark and wordmarks, drawn from the SVGs in `docs/brand/` exactly as shipped (AGENTS.md §1.2: the
-//! logos are used unmodified). The pictures come from the framework's SVG source, which bounds the decode and draws
-//! nothing for bytes it cannot read.
+//! The PDFgear logo, drawn from a raw 128x128 RGBA image baked in at build time.
+
+use std::sync::Arc;
 
 use craft::ui::contract::Show as _;
 use craft::ui::display::{Picture, PictureSize};
 
-const MARK: &[u8] = include_bytes!("../../../docs/brand/artcraft-mark.svg");
+const LOGO_RGBA: &[u8] = include_bytes!("../../../assets/app-icon/pdfgear-logo-128.rgba");
+const LOGO_PX: usize = 128;
 
-/// The square ArtCraft mark at `size`.
+fn logo_image() -> egui::ColorImage {
+    egui::ColorImage::from_rgba_unmultiplied([LOGO_PX, LOGO_PX], LOGO_RGBA)
+}
+
+/// The square PDFgear logo at `size`.
 pub(crate) fn mark(ui: &mut egui::Ui, size: PictureSize) {
-    let _ = Picture::svg("ArtCraft".to_string(), MARK).extent(size).show(ui);
+    let _ = Picture::new("PDFgear".to_string(), 0x5044_4667_6561_72, &logo_image).extent(size).show(ui);
+}
+
+/// The PDFgear logo for the About window.
+pub(crate) fn logo() -> Arc<egui::ColorImage> {
+    Arc::new(logo_image())
 }

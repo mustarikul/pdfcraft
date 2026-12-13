@@ -7,7 +7,7 @@ use craft::ui::runtime::{frame, toast::ToastId};
 use pdfcraft_engine::DocId;
 use pdfcraft_engine::js::{JsOutput, Message, MessageIcon, Panel, Request};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// The JavaScript console: the input and the output so far.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -67,7 +67,7 @@ fn short_doc_error(error: &str) -> String {
     short
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Act on what scripts produced in document `id`: alerts are shown, console output goes to
     /// the console, print and page requests are carried out, links wait for the user's permission
     /// (form submissions are reported, never sent).
@@ -123,7 +123,7 @@ impl PdfCraftApp {
                 Request::OpenDoc(path) => self.request_script_document(id, &path),
                 Request::LaunchUrl(u) => self.request_document_url(&u, crate::LinkOrigin::Script),
                 Request::Submit(u) => self.notify_fmt(
-                    "The form asks to be submitted to {u}; PdfCraft doesn't send form data. Save the document to keep your entries.",
+                    "The form asks to be submitted to {u}; PDFgear doesn't send form data. Save the document to keep your entries.",
                     &[("u", &u)],
                 ),
                 Request::SaveAs => {
@@ -484,8 +484,8 @@ mod doc_error_notice_tests {
     use super::*;
 
     /// A native app with a visible synthetic blank document and no renderer.
-    fn app(ctx: &egui::Context) -> (PdfCraftApp, DocId) {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app(ctx: &egui::Context) -> (PDFgearApp, DocId) {
+        let mut app = PDFgearApp::for_unit_tests();
         app.set_option(ctx, "language", "en").unwrap();
         let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
         app.open_bytes(ctx, "synthetic.pdf", None, bytes.to_vec()).unwrap();

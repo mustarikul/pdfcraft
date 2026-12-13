@@ -10,7 +10,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_ui_egui::fill_sign::FillTool;
 use pdfcraft_ui_egui::settings::import_json;
-use pdfcraft_ui_egui::{PdfCraftApp, QuickTool, SaveTarget};
+use pdfcraft_ui_egui::{PDFgearApp, QuickTool, SaveTarget};
 
 const FIXTURE: &[u8] = b"%PDF-1.7
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
@@ -22,26 +22,26 @@ trailer << /Root 1 0 R >>
 use crate::gpu;
 use crate::support::AppHarness as _;
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     harness_bytes(FIXTURE)
 }
 
-fn harness_bytes(fixture: &[u8]) -> Harness<'static, PdfCraftApp> {
+fn harness_bytes(fixture: &[u8]) -> Harness<'static, PDFgearApp> {
     harness_on(fixture, None, None)
 }
 
 /// [`harness`] on a host whose file pickers answer from `files`: queue the answer before the click that asks.
-fn harness_with_files(files: &Arc<ScriptedFiles>) -> Harness<'static, PdfCraftApp> {
+fn harness_with_files(files: &Arc<ScriptedFiles>) -> Harness<'static, PDFgearApp> {
     harness_on(FIXTURE, Some(files.clone()), None)
 }
 
 /// [`harness`] whose document came from `out` on a host that keeps what is written in `files`: a save writes
 /// `out` there without a picker, and the test reads it back with `files.file(out)`.
-fn harness_saving(files: &Arc<ScriptedFiles>, out: &std::path::Path) -> Harness<'static, PdfCraftApp> {
+fn harness_saving(files: &Arc<ScriptedFiles>, out: &std::path::Path) -> Harness<'static, PDFgearApp> {
     harness_on(FIXTURE, Some(files.clone()), Some(out.to_string_lossy().into_owned()))
 }
 
-fn harness_on(fixture: &[u8], files: Option<Arc<ScriptedFiles>>, path: Option<String>) -> Harness<'static, PdfCraftApp> {
+fn harness_on(fixture: &[u8], files: Option<Arc<ScriptedFiles>>, path: Option<String>) -> Harness<'static, PDFgearApp> {
     let fixture = fixture.to_vec();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -62,7 +62,7 @@ fn harness_on(fixture: &[u8], files: Option<Arc<ScriptedFiles>>, path: Option<St
     h
 }
 
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
+fn at(h: &Harness<'static, PDFgearApp>, x: f32, y: f32) -> Pos2 {
     let s = h.state();
     let page = &s.session.get(s.views[0].id).unwrap().info.pages[0];
     let xf = pdfcraft_ui_egui::canvas::PageXform {
@@ -77,7 +77,7 @@ fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
 
 /// The screen point `dx` points right and `dy` points up, as displayed, from the user-space point
 /// (`x`, `y`): unlike `at`, offsets don't turn with the page's /Rotate.
-fn shown(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32, dx: f32, dy: f32) -> Pos2 {
+fn shown(h: &Harness<'static, PDFgearApp>, x: f32, y: f32, dx: f32, dy: f32) -> Pos2 {
     let s = h.state();
     let page = &s.session.get(s.views[0].id).unwrap().info.pages[0];
     let xf = pdfcraft_ui_egui::canvas::PageXform {
@@ -90,7 +90,7 @@ fn shown(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32, dx: f32, dy: f32) ->
     xf.norm_to_screen((p[0] + dx) / xf.pw, (p[1] - dy) / xf.ph)
 }
 
-fn click(h: &mut Harness<'static, PdfCraftApp>, x: f32, y: f32) {
+fn click(h: &mut Harness<'static, PDFgearApp>, x: f32, y: f32) {
     let p = at(h, x, y);
     h.hover_at(p);
     h.run_steps(1);
@@ -102,19 +102,19 @@ fn click(h: &mut Harness<'static, PdfCraftApp>, x: f32, y: f32) {
 
 /// The toolbar's Fill & Sign slot, named by the command of the tool it shows (`command` is that command's label). The
 /// slot's flyout mark carries the same name, inside the slot, so the slot is the first of them.
-fn fill_slot<'h>(h: &'h Harness<'static, PdfCraftApp>, command: &'h str) -> egui_kittest::Node<'h> {
+fn fill_slot<'h>(h: &'h Harness<'static, PDFgearApp>, command: &'h str) -> egui_kittest::Node<'h> {
     h.query_all_by_role_and_label(egui::accesskit::Role::Button, command).next().unwrap_or_else(|| panic!("no toolbar slot named {command:?}"))
 }
 
 /// The row of the Fill & Sign slot's flyout that runs `command` (its label).
-fn fill_flyout_row<'h>(h: &'h Harness<'static, PdfCraftApp>, command: &str) -> egui_kittest::Node<'h> {
+fn fill_flyout_row<'h>(h: &'h Harness<'static, PDFgearApp>, command: &str) -> egui_kittest::Node<'h> {
     let command = command.to_owned();
     h.get_by(move |n| {
         matches!(n.role(), egui::accesskit::Role::MenuItem | egui::accesskit::Role::MenuItemRadio) && n.label().as_deref() == Some(command.as_str())
     })
 }
 
-fn items(h: &Harness<'static, PdfCraftApp>) -> Vec<(String, Option<String>)> {
+fn items(h: &Harness<'static, PDFgearApp>) -> Vec<(String, Option<String>)> {
     let s = h.state();
     let mut v: Vec<_> = s.session.get(s.views[0].id).unwrap().info.annotations.iter().map(|a| (a.subtype.clone(), a.contents.clone())).collect();
     v.sort();
@@ -122,48 +122,48 @@ fn items(h: &Harness<'static, PdfCraftApp>) -> Vec<(String, Option<String>)> {
 }
 
 /// Whether the signature pad is open.
-fn pad_open(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn pad_open(h: &Harness<'static, PDFgearApp>) -> bool {
     h.state().dialogs.is_open::<SignaturePadDialog>()
 }
 
 /// Whether something on screen is named `label` (a name the pad's dialog and its tabs may share).
-fn shows(h: &Harness<'static, PdfCraftApp>, label: &str) -> bool {
+fn shows(h: &Harness<'static, PDFgearApp>, label: &str) -> bool {
     h.query_all_by_label(label).next().is_some()
 }
 
 /// Whether the pad's Apply button is enabled: the draft holds something to save.
-fn can_apply(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn can_apply(h: &Harness<'static, PDFgearApp>) -> bool {
     !h.get_by_label("Apply").accesskit_node().is_disabled()
 }
 
 /// The saved settings written and read back into `app`, as a restart does.
-fn restore_from(app: &mut PdfCraftApp, saved: &PdfCraftApp) {
+fn restore_from(app: &mut PDFgearApp, saved: &PDFgearApp) {
     app.apply_settings(&saved.settings_snapshot());
 }
 
 /// `json`, a legacy settings text, applied to `app` as an import does.
-fn restore_json(app: &mut PdfCraftApp, json: &str) {
+fn restore_json(app: &mut PDFgearApp, json: &str) {
     app.apply_settings(&import_json(json).0);
 }
 
-fn undo(h: &mut Harness<'static, PdfCraftApp>) {
+fn undo(h: &mut Harness<'static, PDFgearApp>) {
     let ctx = h.ctx.clone();
     h.state_mut().undo(&ctx);
 }
 
-fn redo(h: &mut Harness<'static, PdfCraftApp>) {
+fn redo(h: &mut Harness<'static, PDFgearApp>) {
     let ctx = h.ctx.clone();
     h.state_mut().redo(&ctx);
 }
 
 /// Turn the view a quarter turn clockwise.
-fn turn_view(h: &mut Harness<'static, PdfCraftApp>) {
+fn turn_view(h: &mut Harness<'static, PDFgearApp>) {
     let view = &mut h.state_mut().views[0].view;
     view.rotation = (view.rotation + 90) % 360;
 }
 
 /// Page rasters arrive from the render worker independently of kittest's virtual frames.
-fn rendered_ink(h: &mut Harness<'static, PdfCraftApp>, x: f32, y: f32) -> image::RgbaImage {
+fn rendered_ink(h: &mut Harness<'static, PDFgearApp>, x: f32, y: f32) -> image::RgbaImage {
     for _ in 0..50 {
         h.run_steps(2);
         let p = at(h, x, y);
@@ -223,7 +223,7 @@ fn text_marks_and_date() {
 }
 
 /// The open type box, found by its accessible name for either input role.
-fn type_box_rect(h: &Harness<'static, PdfCraftApp>) -> egui::Rect {
+fn type_box_rect(h: &Harness<'static, PDFgearApp>) -> egui::Rect {
     h.get_by_label("Text to place").rect()
 }
 
@@ -327,13 +327,13 @@ fn fill_text_size_resizes_the_selected_text() {
     h.run_steps(1);
     commit_typed_text(&mut h);
     h.run_steps(3);
-    let height = |h: &Harness<'static, PdfCraftApp>| {
+    let height = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         let a = s.session.get(s.views[0].id).unwrap().info.annotations.iter().find(|a| a.contents.as_deref() == Some("Resize me")).cloned().unwrap();
         a.rect[3] - a.rect[1]
     };
     let before = height(&h);
-    let set_size = |h: &mut Harness<'static, PdfCraftApp>, value: &str| {
+    let set_size = |h: &mut Harness<'static, PDFgearApp>, value: &str| {
         h.get_by_role_and_label(egui::accesskit::Role::Button, "Font size").click();
         h.run_steps(2);
         h.get_by_role_and_label(egui::accesskit::Role::SpinButton, "Font size").click();
@@ -411,7 +411,7 @@ fn dragging_the_font_size_resizes_the_selected_text_to_where_the_drag_ends() {
 }
 
 /// The font sizes of the texts `text` drawn in the last frame.
-fn drawn_sizes(h: &Harness<'static, PdfCraftApp>, text: &str) -> Vec<f32> {
+fn drawn_sizes(h: &Harness<'static, PDFgearApp>, text: &str) -> Vec<f32> {
     fn walk(shape: &egui::Shape, text: &str, out: &mut Vec<f32>) {
         match shape {
             egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| walk(s, text, out)),
@@ -471,8 +471,8 @@ fn the_toolbar_shows_and_changes_the_selected_texts_border() {
         let a = s.session.get(s.views[0].id).unwrap().info.annotations.iter().find(|a| a.contents.as_deref() == Some("Framed")).cloned().unwrap();
         (a.page, a.index)
     };
-    let props = |h: &Harness<'static, PdfCraftApp>| h.state().session.get(h.state().views[0].id).unwrap().comment_props(page, index).unwrap();
-    let shows = |h: &Harness<'static, PdfCraftApp>, value: &str| {
+    let props = |h: &Harness<'static, PDFgearApp>| h.state().session.get(h.state().views[0].id).unwrap().comment_props(page, index).unwrap();
+    let shows = |h: &Harness<'static, PDFgearApp>, value: &str| {
         h.query_all_by_role(egui::accesskit::Role::ComboBox).any(|n| n.value().as_deref() == Some(value))
     };
     h.state_mut().views[0].session.comments.select_only((page, index));
@@ -539,7 +539,7 @@ fn typed_text_takes_an_oval_or_a_circle_from_the_toolbar() {
         let a = s.session.get(s.views[0].id).unwrap().info.annotations.iter().find(|a| a.contents.as_deref() == Some("12")).cloned().unwrap();
         (a.page, a.index)
     };
-    let props = |h: &Harness<'static, PdfCraftApp>| h.state().session.get(h.state().views[0].id).unwrap().comment_props(page, index).unwrap();
+    let props = |h: &Harness<'static, PDFgearApp>| h.state().session.get(h.state().views[0].id).unwrap().comment_props(page, index).unwrap();
     assert_eq!(props(&h).border_shape, Some(BorderShape::Circle), "new text gets the circle");
     let r = h.state().session.get(h.state().views[0].id).unwrap().info.annotations.iter().find(|a| a.index == index).unwrap().rect;
     assert!(((r[2] - r[0]) - (r[3] - r[1])).abs() < 0.01, "a circle's square box: {r:?}");
@@ -571,7 +571,7 @@ fn typed_text_takes_an_oval_or_a_circle_from_the_toolbar() {
     h.run_steps(3);
     assert!(h.query_all_by_role(egui::accesskit::Role::ComboBox).any(|n| n.value().as_deref() == Some("Rectangle")), "the selected text's own");
 
-    // The circle for new text lasts until PdfCraft quits; a saved default is read back.
+    // The circle for new text lasts until PDFgear quits; a saved default is read back.
     let mut restored = crate::control::new_app();
     restore_from(&mut restored, h.state());
     assert_eq!(restored.fill_text_border_shape, BorderShape::Rectangle);
@@ -600,9 +600,9 @@ fn no_border_takes_the_oval_or_circle_away_too() {
         let a = s.session.get(s.views[0].id).unwrap().info.annotations.iter().find(|a| a.contents.as_deref() == Some("12")).cloned().unwrap();
         (a.page, a.index)
     };
-    let props = |h: &Harness<'static, PdfCraftApp>| h.state().session.get(h.state().views[0].id).unwrap().comment_props(page, index).unwrap();
+    let props = |h: &Harness<'static, PDFgearApp>| h.state().session.get(h.state().views[0].id).unwrap().comment_props(page, index).unwrap();
     assert_eq!(props(&h).border_shape, Some(BorderShape::Circle));
-    let no_border = |h: &mut Harness<'static, PdfCraftApp>| {
+    let no_border = |h: &mut Harness<'static, PDFgearApp>| {
         if h.query_all_by_role_and_label(egui::accesskit::Role::Dialog, "Border").count() == 0 {
             h.get_by_role_and_label(egui::accesskit::Role::Button, "Border").click();
             h.run_steps(2);
@@ -644,14 +644,14 @@ fn fill_text_border_frames_new_and_selected_text() {
     h.get_by_label("Border:");
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Border").click();
     h.run_steps(2);
-    let type_at = |h: &mut Harness<'static, PdfCraftApp>, y: f32| {
+    let type_at = |h: &mut Harness<'static, PDFgearApp>, y: f32| {
         click(h, 50.0, y);
         h.event(egui::Event::Text("Same".into()));
         h.run_steps(1);
         commit_typed_text(h);
     };
     // The two texts, oldest first: (page, index, rect).
-    let texts = |h: &Harness<'static, PdfCraftApp>| {
+    let texts = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
         let mut v: Vec<_> =
@@ -685,7 +685,7 @@ fn fill_text_border_frames_new_and_selected_text() {
     assert!((width(now) - width(plain) - 4.0).abs() < 0.01, "2 pt on each side: {plain:?} {now:?}");
     assert!((plain[0] - now[0] - 2.0).abs() < 0.01 && (now[3] - plain[3] - 2.0).abs() < 0.01, "grown outwards, the text in place: {plain:?} {now:?}");
 
-    // The toolbar's border lasts until PdfCraft quits; a saved default is read back.
+    // The toolbar's border lasts until PDFgear quits; a saved default is read back.
     let mut restored = crate::control::new_app();
     restore_from(&mut restored, h.state());
     assert_eq!(restored.fill_text_border, 0.0);
@@ -702,7 +702,7 @@ fn typed_text_made_default_is_what_new_text_gets() {
     use pdfcraft_engine::{BorderShape, Edit};
     let mut h = harness();
     h.execute("sign.fill.text");
-    let type_at = |h: &mut Harness<'static, PdfCraftApp>, y: f32, text: &str| {
+    let type_at = |h: &mut Harness<'static, PDFgearApp>, y: f32, text: &str| {
         click(h, 50.0, y);
         h.event(egui::Event::Text(text.into()));
         h.run_steps(1);
@@ -1025,14 +1025,14 @@ fn saved_image(path: &std::path::Path) -> craft::review::SignatureImage {
 }
 
 /// Browse… on the pad's Image tab, answered with the file `path` as the user choosing it.
-fn browse_image(h: &mut Harness<'static, PdfCraftApp>, files: &ScriptedFiles, path: &std::path::Path) {
+fn browse_image(h: &mut Harness<'static, PDFgearApp>, files: &ScriptedFiles, path: &std::path::Path) {
     files.queue(Picked::Contents(vec![("signature".into(), std::fs::read(path).unwrap())]));
     h.get_by_label("Browse…").click();
     settle_decode(h);
 }
 
 /// The pad decodes a picked image on a worker: step frames until it has arrived.
-fn settle_decode(h: &mut Harness<'static, PdfCraftApp>) {
+fn settle_decode(h: &mut Harness<'static, PDFgearApp>) {
     for _ in 0..40 {
         h.run_steps(2);
         std::thread::sleep(std::time::Duration::from_millis(5));
@@ -1241,7 +1241,7 @@ fn assert_rect(actual: [f32; 4], expected: [f32; 4]) {
     assert!(actual.iter().zip(expected).all(|(a, b)| (*a - b).abs() < 0.001), "{actual:?} != {expected:?}");
 }
 
-fn pixel_at(h: &Harness<'static, PdfCraftApp>, pixels: &image::RgbaImage, x: f32, y: f32) -> [u8; 4] {
+fn pixel_at(h: &Harness<'static, PDFgearApp>, pixels: &image::RgbaImage, x: f32, y: f32) -> [u8; 4] {
     let p = at(h, x, y);
     pixels.get_pixel(p.x.round() as u32, p.y.round() as u32).0
 }
@@ -1733,7 +1733,7 @@ fn legacy_drawn_signature_and_initials_keep_their_original_pdf_coordinates() {
 }
 
 /// Press, move in steps and release, from one user-space point to another.
-fn drag(h: &mut Harness<'static, PdfCraftApp>, from: (f32, f32), to: (f32, f32)) {
+fn drag(h: &mut Harness<'static, PDFgearApp>, from: (f32, f32), to: (f32, f32)) {
     let (a, b) = (at(h, from.0, from.1), at(h, to.0, to.1));
     h.hover_at(a);
     h.run_steps(1);
@@ -1747,7 +1747,7 @@ fn drag(h: &mut Harness<'static, PdfCraftApp>, from: (f32, f32), to: (f32, f32))
     h.run_steps(4);
 }
 
-fn rects(h: &Harness<'static, PdfCraftApp>) -> Vec<[f32; 4]> {
+fn rects(h: &Harness<'static, PDFgearApp>) -> Vec<[f32; 4]> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().info.annotations.iter().map(|a| a.rect).collect()
 }
@@ -1891,7 +1891,7 @@ fn lines_grow_and_shrink_with_their_handles_before_release() {
         // A line runs across the page as /Rotate displays it (#3781): along user y on a quarter turn.
         // `d` is the distance along the line from the click at (100, 250).
         let along =
-            |h: &Harness<'static, PdfCraftApp>, d: f32| if document_rotation == 90 { at(h, 100.0, 250.0 + d) } else { at(h, 100.0 + d, 250.0) };
+            |h: &Harness<'static, PDFgearApp>, d: f32| if document_rotation == 90 { at(h, 100.0, 250.0 + d) } else { at(h, 100.0 + d, 250.0) };
         let line = |from: f32, to: f32| {
             if document_rotation == 90 { [98.0, 250.0 + from, 102.0, 250.0 + to] } else { [100.0 + from, 248.0, 100.0 + to, 252.0] }
         };
@@ -2018,7 +2018,7 @@ fn signature_photo(test: &str) -> std::path::PathBuf {
 }
 
 /// Choose photo… on the pad's Scan tab, answered with the file `path`, then wait for the scan.
-fn choose_photo(h: &mut Harness<'static, PdfCraftApp>, files: &ScriptedFiles, path: &std::path::Path) -> bool {
+fn choose_photo(h: &mut Harness<'static, PDFgearApp>, files: &ScriptedFiles, path: &std::path::Path) -> bool {
     files.queue(Picked::Contents(vec![("photo".into(), std::fs::read(path).unwrap())]));
     h.get_by_label("Choose photo…").click();
     h.run_steps(3);
@@ -2026,7 +2026,7 @@ fn choose_photo(h: &mut Harness<'static, PdfCraftApp>, files: &ScriptedFiles, pa
 }
 
 /// Scans run on a worker thread: step frames, bounded, until the pad can apply a result. Says whether it can.
-fn settle_scan(h: &mut Harness<'static, PdfCraftApp>) -> bool {
+fn settle_scan(h: &mut Harness<'static, PDFgearApp>) -> bool {
     for _ in 0..400 {
         h.run_steps(1);
         if can_apply(h) {
@@ -2038,7 +2038,7 @@ fn settle_scan(h: &mut Harness<'static, PdfCraftApp>) -> bool {
 }
 
 /// Draw a new scan frame on the pad's photo from one point of the photo (800 × 600) to another.
-fn drag_frame(h: &mut Harness<'static, PdfCraftApp>, from: (f32, f32), to: (f32, f32)) -> bool {
+fn drag_frame(h: &mut Harness<'static, PDFgearApp>, from: (f32, f32), to: (f32, f32)) -> bool {
     let area = h.get_by_label("Photo").rect();
     let mut view = craft::behavior::CanvasView::new(area, craft::behavior::kurbo::Point::ORIGIN, 1.0);
     let target = craft::ui::canvas::ViewTarget::new(craft::behavior::kurbo::Size::new(800.0, 600.0));
@@ -2230,7 +2230,7 @@ fn the_first_save_after_placing_a_signature_asks_to_lock_it() {
     h.execute("sign.fill.signature");
     h.run_steps(2);
     click(&mut h, 40.0, 300.0);
-    let signed = |h: &Harness<'static, PdfCraftApp>| {
+    let signed = |h: &Harness<'static, PDFgearApp>| {
         h.state().session.get(h.state().views[0].id).unwrap().info.annotations.iter().filter(|a| a.fill_sign).count()
     };
     assert_eq!(signed(&h), 1);
@@ -2347,14 +2347,14 @@ fn reverting_forgets_a_signature_just_placed() {
 fn placing_a_signature_offers_to_lock_it_now() {
     const NOTICE: &str = "Signature added. Others can move it until it's locked.";
     let out = std::env::temp_dir().join(format!("pdfcraft-lock-now-{}.pdf", std::process::id()));
-    let place = |h: &mut Harness<'static, PdfCraftApp>, y: f32| {
+    let place = |h: &mut Harness<'static, PDFgearApp>, y: f32| {
         h.state_mut().signature = Some(SavedSig::Typed("Ada Lovelace".into()));
         h.execute("sign.fill.signature");
         h.run_steps(2);
         click(h, 40.0, y);
         h.run_steps(2);
     };
-    let marks = |h: &Harness<'static, PdfCraftApp>| {
+    let marks = |h: &Harness<'static, PDFgearApp>| {
         h.state().session.get(h.state().views[0].id).unwrap().info.annotations.iter().filter(|a| a.fill_sign).count()
     };
     let files = Arc::new(ScriptedFiles::new());
@@ -2461,7 +2461,7 @@ fn a_lock_that_fails_keeps_the_question() {
     h.execute("sign.fill.signature");
     h.run_steps(2);
     click(&mut h, 40.0, 300.0);
-    let signed = |h: &Harness<'static, PdfCraftApp>| {
+    let signed = |h: &Harness<'static, PDFgearApp>| {
         h.state().session.get(h.state().views[0].id).unwrap().info.annotations.iter().filter(|a| a.fill_sign).count()
     };
     assert_eq!(signed(&h), 1, "comments are allowed");
@@ -2488,7 +2488,7 @@ fn a_lock_that_fails_keeps_the_question() {
 /// signing.
 #[test]
 fn the_lock_question_is_skipped_or_kept_where_it_must_be() {
-    let place = |h: &mut Harness<'static, PdfCraftApp>| {
+    let place = |h: &mut Harness<'static, PDFgearApp>| {
         h.state_mut().signature = Some(SavedSig::Typed("Ada Lovelace".into()));
         h.execute("sign.fill.signature");
         h.run_steps(2);
@@ -2584,13 +2584,13 @@ fn cancelling_the_lock_question_saves_nothing() {
 }
 
 /// Where a mode bar tab is, by its label.
-fn mode_tab(h: &Harness<'static, PdfCraftApp>, label: &str) -> egui::Rect {
+fn mode_tab(h: &Harness<'static, PDFgearApp>, label: &str) -> egui::Rect {
     h.get_by_role_and_label(egui::accesskit::Role::Tab, label).rect()
 }
 
 /// Scroll the page until `what` lies across every mode bar tab.
-fn scroll_under_mode_tabs(h: &mut Harness<'static, PdfCraftApp>, what: impl Fn(&Harness<'static, PdfCraftApp>) -> egui::Rect) {
-    let page = |h: &Harness<'static, PdfCraftApp>| h.state().views[0].page_screen_rect(0).expect("on screen");
+fn scroll_under_mode_tabs(h: &mut Harness<'static, PDFgearApp>, what: impl Fn(&Harness<'static, PDFgearApp>) -> egui::Rect) {
+    let page = |h: &Harness<'static, PDFgearApp>| h.state().views[0].page_screen_rect(0).expect("on screen");
     let y = what(h).center().y - page(h).top();
     let tabs = mode_tab(h, "Convert").center().y;
     h.state_mut().views[0].view.go_to_fraction(0, 0.0);
@@ -2630,7 +2630,7 @@ fn mode_tabs_keep_the_hand_over_a_type_box_scrolled_under_them() {
     assert_eq!(h.state().mode, pdfcraft_ui_egui::Mode::Convert, "the tab takes the click, not the text box");
 }
 
-fn place_selected_text(h: &mut Harness<'static, PdfCraftApp>, text: &str) {
+fn place_selected_text(h: &mut Harness<'static, PDFgearApp>, text: &str) {
     h.execute("sign.fill.text");
     click(h, 50.0, 250.0);
     h.event(egui::Event::Text(text.into()));
@@ -2652,13 +2652,13 @@ fn place_selected_text(h: &mut Harness<'static, PdfCraftApp>, text: &str) {
     h.run_steps(2);
 }
 
-fn placed_height(h: &Harness<'static, PdfCraftApp>, text: &str) -> f32 {
+fn placed_height(h: &Harness<'static, PDFgearApp>, text: &str) -> f32 {
     let s = h.state();
     let a = s.session.get(s.views[0].id).unwrap().info.annotations.iter().find(|a| a.contents.as_deref() == Some(text)).unwrap();
     a.rect[3] - a.rect[1]
 }
 
-fn placed_color(h: &Harness<'static, PdfCraftApp>, text: &str) -> Option<[f32; 3]> {
+fn placed_color(h: &Harness<'static, PDFgearApp>, text: &str) -> Option<[f32; 3]> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().info.annotations.iter().find(|a| a.contents.as_deref() == Some(text)).unwrap().color
 }
@@ -2667,13 +2667,13 @@ fn placed_color(h: &Harness<'static, PdfCraftApp>, text: &str) -> Option<[f32; 3
 /// or the selected text changes.
 #[test]
 fn fill_and_sign_bar_controls_pick_tools_and_restyle_the_selection() {
-    type Row = fn(&mut Harness<'static, PdfCraftApp>);
+    type Row = fn(&mut Harness<'static, PDFgearApp>);
     // The size flyout opens from its icon and leaves a stored size alone.
     let size_flyout: Row = |h| {
         h.state_mut().fill_text_size = 9.1;
         place_selected_text(h, "Keep me");
         let height = placed_height(h, "Keep me");
-        let holds_size = |h: &Harness<'static, PdfCraftApp>| h.query_all_by_role_and_label(egui::accesskit::Role::SpinButton, "Font size").count();
+        let holds_size = |h: &Harness<'static, PDFgearApp>| h.query_all_by_role_and_label(egui::accesskit::Role::SpinButton, "Font size").count();
         assert_eq!(holds_size(h), 0);
         h.get_by_label("Font size").click();
         h.run_steps(4);
@@ -2786,7 +2786,7 @@ fn typing_a_fill_text_size_that_rounds_to_the_stored_one_adds_no_undo_step() {
     let height = placed_height(&h, "Round me");
     h.get_by_label("Font size").click();
     h.run_steps(2);
-    let type_size = |h: &mut Harness<'static, PdfCraftApp>, value: &str| {
+    let type_size = |h: &mut Harness<'static, PDFgearApp>, value: &str| {
         h.get_by_role_and_label(egui::accesskit::Role::SpinButton, "Font size").click();
         h.run_steps(2);
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -2832,7 +2832,7 @@ fn a_fill_tool_selected_while_the_quick_bar_is_hidden_is_remembered() {
     fill_slot(&h, "Fill & Sign: initials");
 }
 
-fn commit_typed_text(h: &mut Harness<'static, PdfCraftApp>) {
+fn commit_typed_text(h: &mut Harness<'static, PDFgearApp>) {
     let p = pos2(350.0, 850.0); // Blank canvas outside the page and the type box.
     h.hover_at(p);
     h.drag_at(p);
@@ -2841,7 +2841,7 @@ fn commit_typed_text(h: &mut Harness<'static, PdfCraftApp>) {
     h.run_steps(3);
 }
 
-fn fill_key(h: &mut Harness<'static, PdfCraftApp>, key: egui::Key) {
+fn fill_key(h: &mut Harness<'static, PDFgearApp>, key: egui::Key) {
     crate::support::input::native_input(
         h,
         [true, false].map(|pressed| egui::Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers: egui::Modifiers::NONE }),
@@ -2904,7 +2904,7 @@ fn fill_sign_enter_adds_lines_outside_click_commits_and_escape_cancels() {
     assert_eq!(annot.contents.as_deref(), Some(text));
     assert!(annot.rect[3] - annot.rect[1] >= 5.0 * 10.0 * 1.2, "the saved box keeps all five lines");
     // Compared as edits, not saved bytes: a save stamps its time, so two saves a second apart differ.
-    let unchanged = |h: &Harness<'static, PdfCraftApp>| {
+    let unchanged = |h: &Harness<'static, PDFgearApp>| {
         let doc = h.state().session.get(id).unwrap();
         (doc.edit_generation(), doc.dirty, doc.can_undo().map(str::to_owned))
     };

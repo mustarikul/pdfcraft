@@ -3,7 +3,7 @@
 
 use egui::{Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, TouchPhase};
 use egui_kittest::Harness;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 use crate::support::AppHarness as _;
 use crate::support::RecordingClipboard;
@@ -32,12 +32,12 @@ trailer << /Root 1 0 R >>
 
 /// The page on screen and the pointer over the "u" of "quick". Frames are 1/60 s: a click takes
 /// two frames (press, release), and egui counts a double-click only within 0.3 s.
-fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'static, PdfCraftApp>, Pos2) {
+fn harness(setup: impl FnOnce(&mut PDFgearApp) + 'static) -> (Harness<'static, PDFgearApp>, Pos2) {
     harness_with(two_lines(), setup)
 }
 
 /// `harness` with another document; the pointer ends over glyph 5 of its first page.
-fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'static, PdfCraftApp>, Pos2) {
+fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PDFgearApp) + 'static) -> (Harness<'static, PDFgearApp>, Pos2) {
     harness_clip(pdf, RecordingClipboard::default(), setup)
 }
 
@@ -45,8 +45,8 @@ fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) ->
 fn harness_clip(
     pdf: Vec<u8>,
     clipboard: RecordingClipboard,
-    setup: impl FnOnce(&mut PdfCraftApp) + 'static,
-) -> (Harness<'static, PdfCraftApp>, Pos2) {
+    setup: impl FnOnce(&mut PDFgearApp) + 'static,
+) -> (Harness<'static, PDFgearApp>, Pos2) {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -71,13 +71,13 @@ fn harness_clip(
 }
 
 /// The app on the injected `clipboard`.
-fn app_on(clipboard: RecordingClipboard) -> PdfCraftApp {
-    // PLAN: assumed support::app_with_clipboard(RecordingClipboard) -> PdfCraftApp (pdf-chrome-w9: `PdfCraftApp::with_host` over `AppServices` holding the clipboard)
+fn app_on(clipboard: RecordingClipboard) -> PDFgearApp {
+    // PLAN: assumed support::app_with_clipboard(RecordingClipboard) -> PDFgearApp (pdf-chrome-w9: `PDFgearApp::with_host` over `AppServices` holding the clipboard)
     crate::support::app_with_clipboard(clipboard)
 }
 
 // Keep the word under test clear of the floating quick toolbar.
-fn readable_zoom(app: &mut PdfCraftApp) {
+fn readable_zoom(app: &mut PDFgearApp) {
     app.set_option(&egui::Context::default(), "zoom", "100%").unwrap();
 }
 
@@ -95,7 +95,7 @@ fn html_sets(clipboard: &RecordingClipboard) -> Vec<(String, String)> {
 }
 
 /// Press and release without moving or leaving the page.
-fn click(h: &mut Harness<'static, PdfCraftApp>, pos: Pos2) {
+fn click(h: &mut Harness<'static, PDFgearApp>, pos: Pos2) {
     for pressed in [true, false] {
         h.event(Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
     }
@@ -135,7 +135,7 @@ fn quick_clicks_with_the_highlighter_mark_only_the_word() {
 /// Wait for the page a mark just re-rendered to have its text layer back, glyph `g` of page 1
 /// on screen, within the multi-click window: at most 12 frames of 1/60 s, with real time between
 /// them for the render to finish.
-fn text_back(h: &mut Harness<'static, PdfCraftApp>, g: usize) {
+fn text_back(h: &mut Harness<'static, PDFgearApp>, g: usize) {
     for _ in 0..12 {
         if !h.state().render_pending() && h.state().views[0].glyph_screen_pos(0, g).is_some() {
             return;
@@ -170,7 +170,7 @@ fn a_markup_drag_right_after_a_double_click_marks_what_it_drags_over() {
 }
 
 /// Press at `from`, move to `to` and release there.
-fn drag(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'static, PDFgearApp>, from: Pos2, to: Pos2) {
     h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
     h.run_steps(1);
     for k in 1..=4 {
@@ -283,7 +283,7 @@ fn selected_text_copy_floating_button_honours_permissions() {
     }
 }
 
-fn any_copy_text(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn any_copy_text(h: &Harness<'static, PDFgearApp>) -> bool {
     h.output().platform_output.commands.iter().any(|c| matches!(c, egui::OutputCommand::CopyText(_)))
 }
 
@@ -446,7 +446,7 @@ fn bottom_lines(n: usize) -> Vec<u8> {
 }
 
 /// Press at `from` and move to `to`, keeping the button down.
-fn press_and_move(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
+fn press_and_move(h: &mut Harness<'static, PDFgearApp>, from: Pos2, to: Pos2) {
     h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
     h.run_steps(1);
     for k in 1..=4 {
@@ -456,7 +456,7 @@ fn press_and_move(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
 }
 
 /// One wheel event, with time to scroll (egui spreads a wheel line over a few frames).
-fn wheel(h: &mut Harness<'static, PdfCraftApp>, unit: MouseWheelUnit, dy: f32) {
+fn wheel(h: &mut Harness<'static, PDFgearApp>, unit: MouseWheelUnit, dy: f32) {
     h.event(Event::MouseWheel {
         unit,
         delta: egui::vec2(0.0, dy),
@@ -468,7 +468,7 @@ fn wheel(h: &mut Harness<'static, PdfCraftApp>, unit: MouseWheelUnit, dy: f32) {
 }
 
 /// The top edge of `page` on screen.
-fn page_top(h: &Harness<'static, PdfCraftApp>, page: usize) -> f32 {
+fn page_top(h: &Harness<'static, PDFgearApp>, page: usize) -> f32 {
     h.state().views[0].page_screen_rect(page).expect("page on screen").min.y
 }
 
@@ -481,7 +481,7 @@ fn a_selection_drag_keeps_scrolling_over_the_gap_and_the_next_page() {
         app.set_option(&egui::Context::default(), "layout", "continuous").unwrap();
         app.set_option(&egui::Context::default(), "zoom", "200").unwrap();
     });
-    let glyph = |h: &Harness<'static, PdfCraftApp>, g: usize| h.state().views[0].glyph_screen_pos(0, g).expect("glyph on screen");
+    let glyph = |h: &Harness<'static, PDFgearApp>, g: usize| h.state().views[0].glyph_screen_pos(0, g).expect("glyph on screen");
     // "ends" (glyphs 7..=10) in "Page 1 ends with this line".
     let (from, to) = (glyph(&h, 7), glyph(&h, 10));
     press_and_move(&mut h, from, to);
@@ -512,7 +512,7 @@ fn a_selection_drag_keeps_scrolling_over_the_gap_and_the_next_page() {
 }
 
 /// `bottom_lines(3)` at 75 %, every page on screen with its text layer read.
-fn three_pages() -> Harness<'static, PdfCraftApp> {
+fn three_pages() -> Harness<'static, PDFgearApp> {
     let (mut h, _) = harness_with(bottom_lines(3), |app| {
         app.set_option(&egui::Context::default(), "layout", "continuous").unwrap();
         app.set_option(&egui::Context::default(), "zoom", "75").unwrap();
@@ -525,7 +525,7 @@ fn three_pages() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn glyph_on(h: &Harness<'static, PdfCraftApp>, page: usize, g: usize) -> Pos2 {
+fn glyph_on(h: &Harness<'static, PDFgearApp>, page: usize, g: usize) -> Pos2 {
     h.state().views[0].glyph_screen_pos(page, g).expect("glyph on screen")
 }
 
@@ -539,7 +539,7 @@ fn a_selection_across_pages_is_marked_on_every_page_in_one_step() {
     h.run_steps(3);
     h.get_by_label("Underline").click();
     h.run_steps(3);
-    let marks = |h: &Harness<'static, PdfCraftApp>| {
+    let marks = |h: &Harness<'static, PDFgearApp>| {
         let app = h.state();
         let doc = app.session.get(app.views[0].id).unwrap();
         doc.info.annotations.iter().map(|a| (a.page, a.subtype.clone())).collect::<Vec<_>>()
@@ -698,7 +698,7 @@ fn a_flick_back_onto_the_page_before_selects_to_the_release() {
 /// and so does picking a markup tool with such a selection already made.
 #[test]
 fn markup_tools_mark_a_selection_across_pages_on_every_page() {
-    let marks = |h: &Harness<'static, PdfCraftApp>| {
+    let marks = |h: &Harness<'static, PDFgearApp>| {
         let app = h.state();
         let doc = app.session.get(app.views[0].id).unwrap();
         doc.info.annotations.iter().map(|a| (a.page, a.subtype.clone())).collect::<Vec<_>>()

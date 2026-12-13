@@ -5,7 +5,7 @@ use crate::support;
 use crate::support::AppHarness as _;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{By, NodeT, Queryable};
-use pdfcraft_ui_egui::{PdfCraftApp, RightPanel};
+use pdfcraft_ui_egui::{PDFgearApp, RightPanel};
 
 /// A tiny PDF with two pages, two bookmarks and one sticky note.
 const FIXTURE: &[u8] = b"%PDF-1.7
@@ -20,7 +20,7 @@ const FIXTURE: &[u8] = b"%PDF-1.7
 trailer << /Root 1 0 R >>
 %%EOF";
 
-fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness(setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -76,7 +76,7 @@ fn floating_quick_toolbar_refits_when_its_orientation_changes() {
         let layout = Layout::new(Some(Node::tabs(vec![PanelId::Document], 0)), vec![floating]);
         app.dock = Arc::new(Workspace::new(layout));
     });
-    let geometry = |h: &Harness<'static, PdfCraftApp>| {
+    let geometry = |h: &Harness<'static, PDFgearApp>| {
         let frame = h.get_by_role_and_label(Role::Group, "Toolbar").rect();
         let select = h.get_by_role_and_label(Role::Button, "Select").rect();
         let edit = h.get_by_role_and_label(Role::Button, "Edit toolbar").rect();
@@ -86,7 +86,7 @@ fn floating_quick_toolbar_refits_when_its_orientation_changes() {
     };
     let wide = geometry(&h);
     assert!(wide.width() > wide.height(), "the saved toolbar fits a horizontal layout");
-    let resize = |h: &mut Harness<'static, PdfCraftApp>, steps| {
+    let resize = |h: &mut Harness<'static, PDFgearApp>, steps| {
         Arc::make_mut(&mut h.state_mut().dock)
             .apply(Action::set_column_steps(PanelId::Toolbar, steps), false, |_| Permissions::ALL)
             .expect("resize the toolbar");
@@ -95,7 +95,7 @@ fn floating_quick_toolbar_refits_when_its_orientation_changes() {
     resize(&mut h, 1);
     let tall = geometry(&h);
     assert!(tall.height() > wide.height() && tall.width() < wide.width(), "the toolbar fits a vertical layout");
-    let mut settings = pdfcraft_ui_egui::settings::PdfCraftSettings::default();
+    let mut settings = pdfcraft_ui_egui::settings::PDFgearSettings::default();
     settings.hotbar.tools = Some(vec!["file.open".into(), "file.save".into()]);
     h.state_mut().apply_settings(&settings);
     h.run_steps(4);
@@ -112,7 +112,7 @@ fn floating_quick_toolbar_refits_when_its_orientation_changes() {
 #[test]
 fn home_shows_welcome_and_tools() {
     let h = harness(|_| {});
-    h.get_by_label_contains("Welcome to PdfCraft");
+    h.get_by_label_contains("Welcome to PDFgear");
     assert!(h.query_all_by_label("Organize pages").count() >= 2, "tool list + home card");
     // Home has no Open button of its own (the title bar's stays), as production's.
     assert!(h.query_all_by_role_and_label(egui::accesskit::Role::Button, "Open…").count() >= 1, "Open stays reachable");
@@ -148,7 +148,7 @@ fn app_start_registers_its_icons() {
 }
 
 /// A side string of the control state's `side_panels` (`tools_side`, `rail_side`).
-fn side(h: &mut Harness<'static, PdfCraftApp>, key: &str) -> String {
+fn side(h: &mut Harness<'static, PDFgearApp>, key: &str) -> String {
     pdfcraft_ui_egui::side_panels::state(h.state())[key].as_str().unwrap_or_default().to_owned()
 }
 
@@ -169,7 +169,7 @@ fn page_controls_full_screen_button_enters_full_screen() {
 }
 
 /// The side panel the workspace has open, as `ui.state` reports it (`side_panel`).
-pub(crate) fn right(app: &PdfCraftApp) -> Option<RightPanel> {
+pub(crate) fn right(app: &PDFgearApp) -> Option<RightPanel> {
     let state = pdfcraft_ui_egui::side_panels::state(app);
     let open = state["side_panel"].as_str()?;
     [
@@ -190,13 +190,13 @@ pub(crate) fn right(app: &PdfCraftApp) -> Option<RightPanel> {
 }
 
 /// Runs the command `id` as the app's own command entry does, with the harness's context.
-fn run_command(h: &mut Harness<'static, PdfCraftApp>, id: &str) {
+fn run_command(h: &mut Harness<'static, PDFgearApp>, id: &str) {
     let ctx = h.ctx.clone();
     h.state_mut().run_command(&ctx, id);
 }
 
 /// The text of every notice card the main window shows, oldest first.
-fn posted_notices(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+fn posted_notices(h: &Harness<'static, PDFgearApp>) -> Vec<String> {
     use craft::ui::runtime::{env::WindowKey, toast};
     // A posted notice's text is the card's title; a message and lines may follow it.
     toast::cards(&h.ctx, &WindowKey::main())
@@ -212,7 +212,7 @@ fn posted_notices(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
 /// Picks `option` in the open Preferences' drop-down named `row`, after opening `page` when given. A choice row is the
 /// preferences pattern's drop-down, so its options show only while it is open: the last node of that name is the open
 /// list's.
-fn pick_preference(h: &mut Harness<'static, PdfCraftApp>, page: Option<&str>, row: &str, option: &str) {
+fn pick_preference(h: &mut Harness<'static, PDFgearApp>, page: Option<&str>, row: &str, option: &str) {
     use egui::accesskit::Role;
     // Preferences is one scrolling page: `page` needs no opening.
     let _ = page;
@@ -253,7 +253,7 @@ fn tools_panel_side_preference_moves_and_persists() {
 
 /// Every piece of text painted on the last frame: its whole text, whether it was cut with "…",
 /// and where it was drawn.
-fn painted_text(h: &Harness<'static, PdfCraftApp>) -> Vec<(String, bool, egui::Rect)> {
+fn painted_text(h: &Harness<'static, PDFgearApp>) -> Vec<(String, bool, egui::Rect)> {
     h.output()
         .shapes
         .iter()
@@ -292,11 +292,11 @@ fn home_removes_one_recent_file_or_clears_them_all() {
     // The menu delivers its action after closing; the next frame draws the empty list.
     h.run_steps(3);
     assert!(h.state().recent.is_empty(), "Clear empties the list");
-    h.get_by_label_contains("Files you open in PdfCraft appear here");
+    h.get_by_label_contains("Files you open in PDFgear appear here");
     assert!(h.query_by_label("Clear Recent Files").is_none(), "and goes away with nothing left to clear");
 }
 
-fn tools_dock(height: f32) -> Harness<'static, PdfCraftApp> {
+fn tools_dock(height: f32) -> Harness<'static, PDFgearApp> {
     let mut h = harness(|app| {
         app.open_bytes(&egui::Context::default(), "tools.pdf", None, FIXTURE.to_vec()).unwrap();
     });
@@ -305,7 +305,7 @@ fn tools_dock(height: f32) -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn tool_row<'a>(h: &'a Harness<'static, PdfCraftApp>, label: &'a str) -> egui_kittest::Node<'a> {
+fn tool_row<'a>(h: &'a Harness<'static, PDFgearApp>, label: &'a str) -> egui_kittest::Node<'a> {
     h.get_by(move |node| {
         node.role() == egui::accesskit::Role::ListItem
             && node.label().is_some_and(|name| name == label || name.strip_prefix(label).is_some_and(|tail| tail.starts_with(',')))
@@ -341,7 +341,7 @@ fn tool_details_return_to_all_tools_by_keyboard_and_accessibility() {
     }
 }
 
-fn tools_dock_rect(h: &Harness<'static, PdfCraftApp>) -> egui::Rect {
+fn tools_dock_rect(h: &Harness<'static, PDFgearApp>) -> egui::Rect {
     let header = h.get_by_label("Close All tools").rect();
     let first = tool_row(h, "Export a PDF").rect();
     h.output()
@@ -356,7 +356,7 @@ fn tools_dock_rect(h: &Harness<'static, PdfCraftApp>) -> egui::Rect {
 }
 
 /// The framework paints scrollbar parts, so find the narrow, rounded vertical bar on the end of the dock.
-fn tools_scrollbar(h: &Harness<'static, PdfCraftApp>, dock: egui::Rect) -> Option<egui::Rect> {
+fn tools_scrollbar(h: &Harness<'static, PDFgearApp>, dock: egui::Rect) -> Option<egui::Rect> {
     let header = h.get_by_label("Close All tools").rect();
     h.output()
         .shapes
@@ -377,7 +377,7 @@ fn tools_scrollbar(h: &Harness<'static, PdfCraftApp>, dock: egui::Rect) -> Optio
         .max_by(|a, b| a.width().total_cmp(&b.width()))
 }
 
-fn wheel_down_tools(h: &mut Harness<'static, PdfCraftApp>, over: egui::Pos2, distance: f32) {
+fn wheel_down_tools(h: &mut Harness<'static, PDFgearApp>, over: egui::Pos2, distance: f32) {
     support::input::one_frame(
         h,
         [
@@ -606,7 +606,7 @@ fn another_tab_coming_forward_puts_the_expanded_all_tools_away() {
     h.set_option("home", "").unwrap();
     h.run_steps(3);
     assert!(!h.state().all_tools_full);
-    h.get_by_label_contains("Welcome to PdfCraft");
+    h.get_by_label_contains("Welcome to PDFgear");
     // Another document's tab.
     let mut h = harness(|app| {
         app.open_bytes(&egui::Context::default(), "one.pdf", None, FIXTURE.to_vec()).expect("fixture opens");
@@ -626,7 +626,7 @@ fn going_home_with_no_document_puts_the_expanded_all_tools_away() {
     h.set_option("home", "").unwrap();
     h.run_steps(3);
     assert!(!h.state().all_tools_full);
-    h.get_by_label_contains("Welcome to PdfCraft");
+    h.get_by_label_contains("Welcome to PDFgear");
 }
 
 #[test]
@@ -669,7 +669,7 @@ fn opening_a_pdf_shows_comments_and_bookmarks() {
     h.get_by_label("Beta section");
 }
 
-/// #1590: side panes the user closed stay closed when PdfCraft restarts and opens another PDF,
+/// #1590: side panes the user closed stay closed when PDFgear restarts and opens another PDF,
 /// even one with comments and bookmarks, which would otherwise open on the Comments panel.
 #[test]
 fn closed_side_panes_stay_closed_after_a_restart_and_opening_a_pdf() {
@@ -1032,7 +1032,7 @@ fn a_link_prompt_above_a_save_prompt_owns_its_keys() {
 }
 
 /// Whether a node labelled `label` is there and enabled (`None`: not there).
-fn enabled(h: &Harness<'static, PdfCraftApp>, label: &str) -> Option<bool> {
+fn enabled(h: &Harness<'static, PDFgearApp>, label: &str) -> Option<bool> {
     h.query_by_label(label)?;
     Some(h.query_by(|n| n.label().as_deref() == Some(label) && n.is_disabled()).is_none())
 }
@@ -1088,7 +1088,7 @@ fn the_wheel_reveals_overflowing_document_tabs_without_switching_documents() {
     h.get_by_role_and_label(Role::Tab, &name(0)).click();
     h.run_steps(4);
     let active = h.state().views[0].id;
-    let visible = |h: &Harness<'static, PdfCraftApp>| -> Vec<usize> {
+    let visible = |h: &Harness<'static, PDFgearApp>| -> Vec<usize> {
         (0..COUNT).filter(|&i| h.query_by_role_and_label(Role::Tab, &name(i)).is_some()).collect()
     };
     let before = visible(&h);
@@ -1229,8 +1229,8 @@ fn persistence_round_trips_and_tolerates_garbage() {
 #[test]
 fn a_saved_no_fill_clears_a_comment_tool_default_fill() {
     use pdfcraft_ui_egui::comments::CommentTool;
-    let restore = |app: &mut PdfCraftApp, json: &str| app.apply_settings(&pdfcraft_ui_egui::settings::import_json(json).0);
-    let filled = |a: &mut PdfCraftApp| {
+    let restore = |app: &mut PDFgearApp, json: &str| app.apply_settings(&pdfcraft_ui_egui::settings::import_json(json).0);
+    let filled = |a: &mut PDFgearApp| {
         let mut s = a.comment_prefs.style(CommentTool::Rectangle);
         s.fill = Some([0.2, 0.4, 0.6]);
         a.comment_prefs.set_style(CommentTool::Rectangle, s);
@@ -1256,7 +1256,7 @@ fn a_saved_same_as_text_clears_a_comment_tool_border_colour() {
     use pdfcraft_ui_egui::comments::CommentTool;
     let red = Some([0.89, 0.13, 0.13]);
     let mut a = crate::control::new_app();
-    let restore = |app: &mut PdfCraftApp, json: &str| app.apply_settings(&pdfcraft_ui_egui::settings::import_json(json).0);
+    let restore = |app: &mut PDFgearApp, json: &str| app.apply_settings(&pdfcraft_ui_egui::settings::import_json(json).0);
     a.comment_prefs.set_border_color(CommentTool::TextBox, red);
     restore(&mut a, r#"{"comment_styles":[{"tool":"comment.freetext","border_color":"red"}]}"#);
     assert_eq!(a.comment_prefs.style(CommentTool::TextBox).border_color, red, "malformed keeps it");
@@ -1304,7 +1304,7 @@ fn part_opacity_defaults_persist_and_clamp() {
     a.comment_prefs.set_part_opacity(CommentTool::Line, Some(0.5), Some(0.5));
     let mut b = crate::control::new_app();
     b.apply_settings(&a.settings_snapshot());
-    let parts = |app: &PdfCraftApp, tool| {
+    let parts = |app: &PDFgearApp, tool| {
         let s = app.comment_prefs.style(tool);
         (s.fill_opacity, s.text_opacity)
     };
@@ -1457,7 +1457,7 @@ fn a_file_dropped_on_the_page_grid_is_read_from_disk_and_inserted() {
         }
     });
     h.run_steps(3);
-    let pages = |h: &egui_kittest::Harness<'_, PdfCraftApp>| {
+    let pages = |h: &egui_kittest::Harness<'_, PDFgearApp>| {
         let app = h.state();
         app.session.get(app.views[0].id).unwrap().info.pages.len()
     };
@@ -1532,7 +1532,7 @@ fn a_folder_dropped_on_the_combine_tab_adds_its_pdfs() {
 }
 
 /// The Combine files tab, showing, with one file in its list already.
-fn combine_tab_with_one_file() -> Harness<'static, PdfCraftApp> {
+fn combine_tab_with_one_file() -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -1550,7 +1550,7 @@ fn combine_tab_with_one_file() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn combine_names(h: &Harness<'_, PdfCraftApp>) -> Vec<String> {
+fn combine_names(h: &Harness<'_, PDFgearApp>) -> Vec<String> {
     h.state().combine_draft.iter().map(|f| f.name.clone()).collect()
 }
 
@@ -1619,11 +1619,11 @@ fn a_pdf_dropped_on_a_document_opens_while_the_combine_tab_waits_behind_it() {
 
 /// An app on a host whose jobs run on `jobs`, taking its file requests from `intake`, with an
 /// inline file watcher.
-fn host_app(jobs: std::sync::Arc<dyn craft::host::Jobs>, intake: craft::platform::open::FileIntake) -> PdfCraftApp {
+fn host_app(jobs: std::sync::Arc<dyn craft::host::Jobs>, intake: craft::platform::open::FileIntake) -> PDFgearApp {
     use craft::host::{AppInfo, Host, ScriptedFiles, Wake};
     use craft::platform::clipboard::{Clipboard, SystemClipboard};
     use craft::platform::watch::FileWatch;
-    let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" };
+    let info = AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" };
     let host = Host::builder(info).jobs(jobs).files(std::sync::Arc::new(ScriptedFiles::new())).build();
     let services = pdfcraft_ui_egui::AppServices::new(
         Wake::none(),
@@ -1633,12 +1633,12 @@ fn host_app(jobs: std::sync::Arc<dyn craft::host::Jobs>, intake: craft::platform
         intake,
         FileWatch::new(Wake::none()).inline(),
     );
-    PdfCraftApp::with_host(std::sync::Arc::new(host), services)
+    PDFgearApp::with_host(std::sync::Arc::new(host), services)
 }
 
 /// A window whose app takes the OS's file requests from the returned sender (`FileIntake`). Its
 /// jobs run on threads, as the running app's do, so a requested file opens while the test steps.
-fn intake_harness() -> (Harness<'static, PdfCraftApp>, craft::platform::open::IntakeSender) {
+fn intake_harness() -> (Harness<'static, PDFgearApp>, craft::platform::open::IntakeSender) {
     use craft::host::Wake;
     use craft::platform::open::FileIntake;
     let (intake, sender) = FileIntake::new(Wake::none());
@@ -1684,8 +1684,8 @@ fn files_and_quit_from_the_operating_system() {
     assert!(closing);
 }
 
-/// #585: File Explorer's "Combine files in PdfCraft" starts one launch per selected file, and the
-/// running PdfCraft collects them (an `open_for(.., "combine")` each) into its Combine files tab.
+/// #585: File Explorer's "Combine files in PDFgear" starts one launch per selected file, and the
+/// running PDFgear collects them (an `open_for(.., "combine")` each) into its Combine files tab.
 #[test]
 fn files_to_combine_from_the_operating_system() {
     let dir = std::env::temp_dir().join(format!("pdfcraft-os-combine-{}", std::process::id()));
@@ -1855,7 +1855,7 @@ fn preferences_choose_animation_effects_and_the_choice_is_saved() {
     let saved = serde_json::to_string(&h.state().settings_snapshot()).unwrap();
     assert!(saved.contains(r#""animation_effects":"off""#), "{saved}");
     let mut restored = crate::control::new_app();
-    restored.apply_settings(&serde_json::from_str::<pdfcraft_ui_egui::settings::PdfCraftSettings>(&saved).unwrap());
+    restored.apply_settings(&serde_json::from_str::<pdfcraft_ui_egui::settings::PDFgearSettings>(&saved).unwrap());
     assert_eq!(restored.animation_effects, MotionChoice::Off);
     // Settings from an earlier release (the flat JSON object) are untrusted: an unknown name leaves the system choice.
     let mut legacy = crate::control::new_app();
@@ -1907,7 +1907,7 @@ fn opening_a_pdf_keeps_a_closed_left_panel_and_the_chosen_tool() {
     assert_eq!(app.left, LeftPanel::Tool("export"));
 }
 
-fn three_tab_harness() -> Harness<'static, PdfCraftApp> {
+fn three_tab_harness() -> Harness<'static, PDFgearApp> {
     harness(|app| {
         for name in ["first.pdf", "middle.pdf", "last.pdf"] {
             app.open_bytes(&egui::Context::default(), name, None, FIXTURE.to_vec()).unwrap();
@@ -1915,7 +1915,7 @@ fn three_tab_harness() -> Harness<'static, PdfCraftApp> {
     })
 }
 
-fn close_named_tab(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+fn close_named_tab(h: &mut Harness<'static, PDFgearApp>, name: &str) {
     // The close button has no separate accessible label. Its centre is defined by
     // chrome::tab relative to the actual accessible tab rectangle, not a viewport guess.
     let pos = h.get_by_role_and_label(egui::accesskit::Role::Tab, name).rect().right_center() - egui::vec2(16.0, 0.0);
@@ -1965,7 +1965,7 @@ fn closing_the_last_active_tab_selects_the_previous_one_then_home() {
         assert!(app.session.get(ids[removed]).is_none());
     }
     assert_eq!(h.state().active, None);
-    h.get_by_label_contains("Welcome to PdfCraft");
+    h.get_by_label_contains("Welcome to PDFgear");
 }
 
 #[test]
@@ -2080,7 +2080,7 @@ fn combine_tab_uses_tab_interaction_without_changing_close_or_document_state() {
 }
 
 /// Presses the named tab, drags it to `to` in a few steps and, unless `release` is false, lets go.
-fn drag_named_tab(h: &mut Harness<'static, PdfCraftApp>, name: &str, to: egui::Pos2, release: bool) {
+fn drag_named_tab(h: &mut Harness<'static, PDFgearApp>, name: &str, to: egui::Pos2, release: bool) {
     let from = h.get_by_role_and_label(egui::accesskit::Role::Tab, name).rect().center();
     h.event(egui::Event::PointerMoved(from));
     h.event(egui::Event::PointerButton { pos: from, button: egui::PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE });
@@ -2100,7 +2100,7 @@ fn dragging_a_tab_moves_it_and_keeps_the_same_document_active() {
     use egui::accesskit::Role;
     let mut h = three_tab_harness();
     let ids: Vec<_> = h.state().views.iter().map(|view| view.id).collect();
-    let tab = |h: &Harness<'static, PdfCraftApp>, name: &str| h.get_by_role_and_label(Role::Tab, name).rect();
+    let tab = |h: &Harness<'static, PDFgearApp>, name: &str| h.get_by_role_and_label(Role::Tab, name).rect();
     // Pressing first.pdf selects it; dragging moves it without changing that selection.
     // The strip's between-tab drop zones are inside the tabs, not over the trailing Open button.
     let to = tab(&h, "last.pdf").right_center() - egui::vec2(10.0, 0.0);
@@ -2226,7 +2226,7 @@ fn tab_dragging_between_grouped_tabs_adopts_group() {
 
     // Drag last.pdf between doc 0 and doc 1
     let last_key = h.state().views[2].view_key();
-    let tab = |h: &Harness<'static, PdfCraftApp>, name: &str| h.get_by_role_and_label(egui::accesskit::Role::Tab, name).rect();
+    let tab = |h: &Harness<'static, PDFgearApp>, name: &str| h.get_by_role_and_label(egui::accesskit::Role::Tab, name).rect();
     let to = tab(&h, "first.pdf").right_center() + egui::vec2(2.0, 0.0);
     drag_named_tab(&mut h, "last.pdf", to, true);
 
@@ -2334,8 +2334,8 @@ fn page_rail_value_is_centred_and_page_size_hint_fits() {
     let mut h = harness(|app| {
         app.open_bytes(&egui::Context::default(), "rail.pdf", None, FIXTURE.to_vec()).unwrap();
     });
-    let page_field = |h: &Harness<'static, PdfCraftApp>| h.get(By::new().role(egui::accesskit::Role::TextInput).label("Current page")).rect();
-    let check = |h: &Harness<'static, PdfCraftApp>, value: &str| {
+    let page_field = |h: &Harness<'static, PDFgearApp>| h.get(By::new().role(egui::accesskit::Role::TextInput).label("Current page")).rect();
+    let check = |h: &Harness<'static, PDFgearApp>, value: &str| {
         let field = page_field(h);
         let text = painted_text(h).into_iter().find(|(s, _, r)| s == value && field.contains_rect(*r)).expect("the page value is painted");
         assert!(!text.1 && (text.2.center().x - field.center().x).abs() <= 3.0, "{text:?} in {field:?}");
@@ -2386,7 +2386,7 @@ fn short_window_rail_buttons_scroll_clear_of_page_navigation() {
         // The comfortable-density rail is 50 points wide.
         let rail_width = 50.0;
         let in_rail = |r: egui::Rect| if on_left { r.right() <= rail_width } else { r.left() >= width - rail_width };
-        let rail = |h: &Harness<'static, PdfCraftApp>, label: &str| {
+        let rail = |h: &Harness<'static, PDFgearApp>, label: &str| {
             h.query_all_by_label(label).map(|n| n.rect()).find(|r| in_rail(*r)).unwrap_or_else(|| panic!("{label} in the rail"))
         };
         let page = h.get(By::new().role(egui::accesskit::Role::TextInput).label("Current page")).rect();

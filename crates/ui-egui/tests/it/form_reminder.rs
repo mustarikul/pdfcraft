@@ -2,7 +2,7 @@
 
 use egui_kittest::{Harness, kittest::Queryable};
 use pdfcraft_testkit::Pdf;
-use pdfcraft_ui_egui::{PdfCraftApp, settings::PdfCraftSettings};
+use pdfcraft_ui_egui::{PDFgearApp, settings::PDFgearSettings};
 
 const REMINDER: &str = "This document contains 1 interactive form fields.";
 const PREFERENCE: &str = "Show form field reminder";
@@ -18,16 +18,16 @@ fn form() -> Vec<u8> {
 }
 
 /// Serialize and reload the current preferences in the format of config.toml.
-fn snapshot(app: &PdfCraftApp) -> PdfCraftSettings {
+fn snapshot(app: &PDFgearApp) -> PDFgearSettings {
     toml::from_str(&toml::to_string(&app.settings_snapshot()).unwrap()).unwrap()
 }
 
-fn legacy(json: &str) -> PdfCraftSettings {
+fn legacy(json: &str) -> PDFgearSettings {
     pdfcraft_ui_egui::settings::import_json(json).0
 }
 
 /// Restore optional saved preferences and open the synthetic document in a headless UI.
-fn harness(saved: Option<PdfCraftSettings>, bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn harness(saved: Option<PDFgearSettings>, bytes: Vec<u8>) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1000.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
@@ -45,7 +45,7 @@ fn harness(saved: Option<PdfCraftSettings>, bytes: Vec<u8>) -> Harness<'static, 
 }
 
 /// Optional private visual checks use the real egui shell with only our synthetic form.
-fn shot(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+fn shot(h: &mut Harness<'static, PDFgearApp>, name: &str) {
     if let Ok(dir) = std::env::var("PDFCRAFT_FORM_REMINDER_SHOT_DIR") {
         let path = std::path::Path::new(&dir).join(format!("{name}.png"));
         std::fs::create_dir_all(&dir).unwrap();
@@ -270,7 +270,7 @@ fn control_form_reminder_is_persistent_and_rejects_invalid_values() {
     let mut h = harness(None, form());
     let (client, rx) = std::sync::mpsc::channel();
     h.state_mut().attach_control(craft::automation::ControlChannel::new(rx), None);
-    let call = |h: &mut Harness<'static, PdfCraftApp>, method: &str, params| crate::control::call(h, &client, method, params);
+    let call = |h: &mut Harness<'static, PDFgearApp>, method: &str, params| crate::control::call(h, &client, method, params);
     call(&mut h, "ui.set", json!({"key":"form-reminder","value":"off"})).unwrap();
     h.run_steps(4);
     assert!(h.query_by_label(REMINDER).is_none());

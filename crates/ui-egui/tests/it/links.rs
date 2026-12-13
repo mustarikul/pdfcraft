@@ -3,9 +3,9 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
-fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness(setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -44,7 +44,7 @@ fn home_community_card_closes_for_this_run() {
 /// fixed number of frames is a guess at how long that takes: it was too few after the 0.5.0
 /// contributors refresh (78 names instead of 5) on some machines, the click on Table landed where
 /// the button had been, and the table never opened (#671).
-fn settled<'a>(h: &'a mut Harness<'static, PdfCraftApp>, label: &'a str) -> egui_kittest::Node<'a> {
+fn settled<'a>(h: &'a mut Harness<'static, PDFgearApp>, label: &'a str) -> egui_kittest::Node<'a> {
     let mut last = None;
     for _ in 0..60 {
         h.run_steps(1);
@@ -79,8 +79,8 @@ fn embedded_mode_hides_community_links_and_discord_button() {
     });
     assert!(h.query_by_label("Join the ArtCraft community").is_none());
     assert!(h.query_by_label("Join our Discord").is_none());
-    assert!(h.query_by_label("PdfCraft web page").is_none());
-    assert!(h.query_by_label("PdfCraft on GitHub").is_none());
+    assert!(h.query_by_label("PDFgear web page").is_none());
+    assert!(h.query_by_label("PDFgear on GitHub").is_none());
     assert!(h.query_by_label("ArtCraft website").is_none());
     assert!(h.query_by_label("Discord").is_none());
 }
@@ -130,14 +130,14 @@ fn about_copy_button_puts_the_version_info_on_the_clipboard() {
     let text = keep.copied().expect("Copy wrote to the clipboard");
     let machine = format!("OS: {} {}", std::env::consts::OS, std::env::consts::ARCH);
     let mut from = 0;
-    for part in ["PdfCraft ", NIGHTLY, "c8cf30aa", "built 2026-12-02", machine.as_str(), "GPU, Test Adapter (Metal, IntegratedGpu)"] {
+    for part in ["PDFgear ", NIGHTLY, "c8cf30aa", "built 2026-12-02", machine.as_str(), "GPU, Test Adapter (Metal, IntegratedGpu)"] {
         let at = text[from..].find(part).unwrap_or_else(|| panic!("{part:?} missing or out of order in {text}"));
         from += at + part.len();
     }
     assert!(text.contains(&format!("\n{machine}\n")), "{text}");
     assert!(text.ends_with("Renderer: GPU, Test Adapter (Metal, IntegratedGpu)"), "{text}");
     assert!(!text.contains("c8cf30aa1"), "only 8 characters of the commit: {text}");
-    assert!(text.starts_with(&format!("PdfCraft {NIGHTLY} ")), "the app's own version, not the release's: {text}");
+    assert!(text.starts_with(&format!("PDFgear {NIGHTLY} ")), "the app's own version, not the release's: {text}");
 }
 
 /// A nightly's version string, which differs from the release version in `Cargo.toml`.

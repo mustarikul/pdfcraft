@@ -18,7 +18,7 @@ use pdfcraft_engine::{Edit, LabelStyle, PageOrientation, PageParity};
 
 use crate::i18n::fmt;
 use crate::workflows::files::{ExtractOptions, PickTarget, SplitPlan, pages_to_extract, strip_pdf};
-use crate::{PdfCraftApp, dialogs};
+use crate::{PDFgearApp, dialogs};
 
 const SPLIT: &str = "page.split";
 const EXTRACT: &str = "page.extract";
@@ -334,7 +334,7 @@ impl ReplaceSource {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens the dialog `key`; `seeds` are this open's facts, which win over the values the dialog remembers.
     fn open_page_dialog(
         &mut self,

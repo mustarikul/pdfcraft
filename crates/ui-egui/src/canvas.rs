@@ -28,7 +28,7 @@ use pdfcraft_engine::text_links::TextLink;
 use pdfcraft_engine::{DocId, Edit};
 use pdfcraft_render::{DestView, DocInfo, LayerOp, LinkTarget, PageText, RenderRequest, RequestKind};
 
-use crate::{PdfCraftApp, QuickTool, RightPanel, comments};
+use crate::{PDFgearApp, QuickTool, RightPanel, comments};
 
 mod area;
 pub(crate) mod bars;
@@ -125,7 +125,7 @@ pub struct Snapshot {
 /// A snapshot reads like its source document, plus the snapshot suffix that tells
 /// the tabs apart. Without a title the file name (which already carries the suffix)
 /// is enough.
-pub(crate) fn tab_label(app: &PdfCraftApp, index: usize) -> Option<String> {
+pub(crate) fn tab_label(app: &PDFgearApp, index: usize) -> Option<String> {
     let view = app.views.get(index)?;
     let doc = app.session.get(view.id)?;
     let Some(snap) = view.snapshot.as_ref() else { return Some(doc.display_name()) };
@@ -239,7 +239,7 @@ pub struct DocView {
     pub(crate) auto_ocr_skipped: std::collections::HashMap<usize, u64>,
     /// Scans Edit found while no engine could read them, with the document's edit generation
     /// then: they wait for one (the web build downloads the models when first needed), and are
-    /// read once the models are in (see `PdfCraftApp::ocr_models_loaded`) or the document changes.
+    /// read once the models are in (see `PDFgearApp::ocr_models_loaded`) or the document changes.
     pub(crate) auto_ocr_awaiting_models: std::collections::HashMap<usize, u64>,
     /// Pages selected in the organize grid or the Pages panel (0-based). Empty means "the current page".
     pub selected: Selection<usize>,
@@ -774,7 +774,7 @@ impl DocView {
 }
 
 /// Acts on the notice bar button that was clicked.
-fn apply_notice(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize, notice: Option<Notice>) {
+fn apply_notice(app: &mut PDFgearApp, ctx: &egui::Context, index: usize, notice: Option<Notice>) {
     match notice {
         #[cfg(not(target_arch = "wasm32"))]
         Some(Notice::Reload) => app.reload_request = app.views.get(index).map(|view| view.id),
@@ -814,7 +814,7 @@ fn apply_notice(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize, notice
 /// tab is looked up by its view key (indices may have shifted since the click, and split view can
 /// show one document in two tabs), and the flag rides its own view, so a stale flag can never
 /// close the wrong tab. Whether a tab was closed (or asked about).
-fn close_requested_tab(ctx: &egui::Context, app: &mut PdfCraftApp, index: usize) -> bool {
+fn close_requested_tab(ctx: &egui::Context, app: &mut PDFgearApp, index: usize) -> bool {
     let pending = app.views.get(index).filter(|v| v.close_requested).map(|v| v.view_key()).and_then(|key| app.tab_with_key(key));
     let Some(i) = pending else { return false };
     app.views[i].close_requested = false;
@@ -825,7 +825,7 @@ fn close_requested_tab(ctx: &egui::Context, app: &mut PdfCraftApp, index: usize)
 /// Follows the link, or the bookmark's action, that was clicked. A link to another file, or to a
 /// PDF attached to this one, comes back, to be opened once the document is no longer borrowed
 /// ([`open_link`]).
-pub(crate) fn follow_link(app: &mut PdfCraftApp, index: usize, target: Option<LinkTarget>) -> Option<LinkOpen> {
+pub(crate) fn follow_link(app: &mut PDFgearApp, index: usize, target: Option<LinkTarget>) -> Option<LinkOpen> {
     let view_id = app.views[index].id;
     match target? {
         LinkTarget::Page(p, dest) => {
@@ -838,7 +838,7 @@ pub(crate) fn follow_link(app: &mut PdfCraftApp, index: usize, target: Option<Li
         LinkTarget::SetLayers { changes, preserve_rb } => set_layers(app, index, &changes, preserve_rb),
         LinkTarget::RemoteGoTo { file, destination, .. } => return Some(LinkOpen::Remote(view_id, file, destination)),
         LinkTarget::EmbeddedGoTo { source, destination, .. } => return Some(LinkOpen::Embedded(view_id, source, destination)),
-        // Run by `PdfCraftApp::run_link_script`, which needs the link's page and index.
+        // Run by `PDFgearApp::run_link_script`, which needs the link's page and index.
         LinkTarget::JavaScript(_) => {}
         LinkTarget::Other(s) => app.notify_fmt("This PDF uses the unsupported {s} action.", &[("s", &s)]),
     }
@@ -848,7 +848,7 @@ pub(crate) fn follow_link(app: &mut PdfCraftApp, index: usize, target: Option<Li
 /// A Snapshot area's bar choice, a signature rectangle drawn, or an empty signature field clicked.
 /// Returns the tool to go on with.
 fn finish_sign_requests(
-    app: &mut PdfCraftApp,
+    app: &mut PDFgearApp,
     ctx: &egui::Context,
     index: usize,
     mut tool: QuickTool,
@@ -1235,7 +1235,7 @@ fn route_press(
 }
 
 /// Request the clipboard at a page-space menu point.
-fn request_paste_at_page(app: &PdfCraftApp, ctx: &egui::Context, index: usize, page: usize, at: [f64; 2]) {
+fn request_paste_at_page(app: &PDFgearApp, ctx: &egui::Context, index: usize, page: usize, at: [f64; 2]) {
     let Some(view) = app.views.get(index) else { return };
     let Some(info) = app.session.get(view.id).and_then(|doc| doc.info.pages.get(page)) else { return };
     let Some(xf) = view.page_xform(page) else { return };
@@ -1656,7 +1656,7 @@ fn text_demand(view: &DocView, visible: std::ops::Range<usize>, hand: bool) -> (
 }
 
 /// Draws the document tab at `index` in the room left in `ui`: [`document_area_at`] with the available rect.
-pub fn document_area(app: &mut PdfCraftApp, index: usize, ui: &mut egui::Ui) {
+pub fn document_area(app: &mut PDFgearApp, index: usize, ui: &mut egui::Ui) {
     let rect = ui.available_rect_before_wrap();
     // The output is for callers that place two views (Compare); a whole tab has nothing to sync.
     let _ = document_area_at(app, index, rect, ui);
@@ -1669,7 +1669,7 @@ pub fn document_area(app: &mut PdfCraftApp, index: usize, ui: &mut egui::Ui) {
 /// It records the pass's facts on the view for readers between frames (`textures`, `spacing`, the viewport, the
 /// canvas view, the middle-button scroll); nothing in the next pass reads them to compute its result.
 #[allow(clippy::cognitive_complexity)]
-pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mut egui::Ui) -> Option<PageViewOutput> {
+pub fn document_area_at(app: &mut PDFgearApp, index: usize, rect: Rect, ui: &mut egui::Ui) -> Option<PageViewOutput> {
     // The seam returns `None` for a tab that closes, has no pages or shows the Organize grid: no page view runs there,
     // and `PageViewOutput` cannot be built outside its crate.
     // The Search panel closed: its search moves to the find bar.
@@ -2098,7 +2098,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
         }
         // Other…: the picker's answer colours every selected comment, as a colour cell does.
         Some(comments::CanvasAction::ColourRequest(request)) => {
-            app.open_colour_picker(crate::colour_picker::PickerHost::App, request, |app: &mut PdfCraftApp, ctx: &egui::Context, colour| {
+            app.open_colour_picker(crate::colour_picker::PickerHost::App, request, |app: &mut PDFgearApp, ctx: &egui::Context, colour| {
                 app.colour_selected_comments(ctx, comments::to_rgb(colour));
             });
         }
@@ -2165,7 +2165,7 @@ struct FrameRequests {
 
 /// Opens what a field's menu item picked in view `index`; Properties is handled with the other property requests.
 fn open_field_menu_pick(
-    app: &mut PdfCraftApp,
+    app: &mut PDFgearApp,
     ctx: &egui::Context,
     index: usize,
     pick: FieldMenu,
@@ -2188,7 +2188,7 @@ fn open_field_menu_pick(
 
 /// Opens the dialogs and runs the app commands the frame asked for.
 #[allow(clippy::cognitive_complexity)]
-fn apply_frame_requests(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize, requests: FrameRequests) {
+fn apply_frame_requests(app: &mut PDFgearApp, ctx: &egui::Context, index: usize, requests: FrameRequests) {
     let FrameRequests {
         open_props,
         field_props,
@@ -2431,7 +2431,7 @@ fn apply_frame_requests(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize
 }
 
 /// Open the document a followed link or bookmark leads to ([`follow_link`]).
-pub(crate) fn open_link(app: &mut PdfCraftApp, ctx: &egui::Context, open: LinkOpen) {
+pub(crate) fn open_link(app: &mut PDFgearApp, ctx: &egui::Context, open: LinkOpen) {
     match open {
         LinkOpen::Remote(source, file, destination) => app.open_remote_link(source, file, destination),
         LinkOpen::Embedded(doc, source, destination) => app.open_embedded_link(ctx, doc, source, destination),

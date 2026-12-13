@@ -10,7 +10,7 @@ use craft::host::{PickRequest, Picked, WriteIntent};
 use craft::ui::contract::OsFile;
 use pdfcraft_engine::{DocId, Edit, SplitBy};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// Why files were picked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,7 +87,7 @@ fn picker_request(purpose: FilePurpose, multiple: bool) -> PickRequest {
 /// The document a pick edits, as it was when the picker opened. Page positions captured then
 /// are only valid while it is unchanged, and the pick acts on the active document; so a pick
 /// that arrives after the document was edited, or stopped being the active one, is refused
-/// (see [`PdfCraftApp::still_pick_target`]).
+/// (see [`PDFgearApp::still_pick_target`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PickTarget {
     doc: DocId,
@@ -156,7 +156,7 @@ pub(crate) fn dropped_name(f: &OsFile) -> String {
     if f.name.is_empty() { "dropped.pdf".into() } else { f.name.clone() }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Ask for files to add to the Combine files list (its Add files… button).
     pub fn combine_dialog(&mut self) {
         self.pick_files(FilePurpose::Combine, true);
@@ -788,7 +788,7 @@ fn document_folder(path: Option<&str>) -> Option<std::path::PathBuf> {
     path.and_then(|p| std::path::Path::new(p).parent()).map(std::path::Path::to_path_buf)
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// The files a pick answered, read: paths through the host's file service, browser contents
     /// as they are. A file that can't be read gives its name and why.
     pub(crate) fn read_picked(&self, picked: Picked) -> Result<Vec<(String, Vec<u8>)>, Unread> {
@@ -954,11 +954,11 @@ mod tests {
 
     use craft::host::{AppInfo, Host, ManualJobs, Picked, ScriptedFiles};
 
-    use crate::PdfCraftApp;
+    use crate::PDFgearApp;
 
-    fn app_with(files: Arc<ScriptedFiles>, jobs: Arc<ManualJobs>) -> PdfCraftApp {
-        let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).files(files).jobs(jobs).build();
-        let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+    fn app_with(files: Arc<ScriptedFiles>, jobs: Arc<ManualJobs>) -> PDFgearApp {
+        let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).files(files).jobs(jobs).build();
+        let mut app = PDFgearApp::for_unit_tests_on(Arc::new(host));
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app
     }

@@ -11,11 +11,11 @@ use std::path::PathBuf;
 
 use craft::host::{PickId, PickRequest, Picked};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::files::PickTarget;
 
 /// What runs with a pick's answer, given the context of the pass that takes it.
-type Then = Box<dyn FnOnce(&mut PdfCraftApp, &egui::Context, Picked)>;
+type Then = Box<dyn FnOnce(&mut PDFgearApp, &egui::Context, Picked)>;
 
 /// The picks asked for and not answered yet, each with the document it acts on and its
 /// continuation. Keyed by ticket, in the order they were asked (tickets grow).
@@ -30,7 +30,7 @@ impl std::fmt::Debug for Picks {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Ask the host's file service for `request`, and run `then` with the answer on the pass that
     /// takes it ([`Self::process_picks`]), cancelled or not.
     ///
@@ -42,7 +42,7 @@ impl PdfCraftApp {
         &mut self,
         request: PickRequest,
         target: Option<PickTarget>,
-        then: impl FnOnce(&mut PdfCraftApp, &egui::Context, Picked) + 'static,
+        then: impl FnOnce(&mut PDFgearApp, &egui::Context, Picked) + 'static,
     ) -> PickId {
         let id = self.host.files().pick(request);
         self.picks.waiting.insert(id, (target, Box::new(then)));
@@ -55,7 +55,7 @@ impl PdfCraftApp {
         &mut self,
         request: PickRequest,
         target: Option<PickTarget>,
-        then: impl FnOnce(&mut PdfCraftApp, &egui::Context, PathBuf) + 'static,
+        then: impl FnOnce(&mut PDFgearApp, &egui::Context, PathBuf) + 'static,
     ) -> PickId {
         self.pick_file(request, target, move |app, ctx, picked| {
             if let Some(path) = picked.first_path() {
