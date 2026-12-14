@@ -5,7 +5,7 @@ use super::files::{AssessError, Assessed, CombineFile, CombineKey, CombineList, 
 use super::parts::combinable_in;
 use super::parts::{Part, items_of, moved_order, parts_of, range_of, takes, title_of};
 use super::{Arc, BTreeSet, CombineTab};
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use craft::behavior::edit_history::Step;
 use craft::behavior::selection::Selection;
 use craft::behavior::value::{EditEvent, Mixed};
@@ -14,7 +14,7 @@ use craft::docpath::names::natural_cmp;
 use craft::host::PickRequest;
 use craft::ui::patterns::form_dialogs::Secret;
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Show the Combine files tab (File ▸ Combine files…), opening it if needed.
     pub fn open_combine_tab(&mut self) {
         self.combine_tab.open = true;
@@ -455,8 +455,8 @@ impl PdfCraftApp {
     }
 
     /// Add the files at `paths` to the Combine files list and show it: `pdfcraft --combine` and
-    /// File Explorer's "Combine files in PdfCraft" (#585), where each selected file arrives as a
-    /// launch of its own and the running PdfCraft collects them here. Nothing to add shows the
+    /// File Explorer's "Combine files in PDFgear" (#585), where each selected file arrives as a
+    /// launch of its own and the running PDFgear collects them here. Nothing to add shows the
     /// tab all the same.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn combine_paths(&mut self, ctx: &egui::Context, paths: &[String]) {

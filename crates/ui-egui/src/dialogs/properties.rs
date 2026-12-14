@@ -16,7 +16,7 @@ use edit_session::EditSession;
 use pdfcraft_engine::Document;
 use serde_json::Value;
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::properties_session::{
     Context, LAYOUTS, MAGNIFICATIONS, NAVIGATIONS, PERCENTS, Values, custom_json, custom_pairs, description_key, percent_id,
 };
@@ -222,7 +222,7 @@ fn custom_row(file_listed: usize, editable: bool, listed: Vec<(String, String)>)
     PropertyRow::field(row)
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens Document Properties on `tab`, or shows `tab` when it is already open.
     pub(crate) fn open_properties(&mut self, ctx: &egui::Context, tab: PropsTab) {
         match self.dialogs.get_mut_by_id::<HostedParamDialog>(properties_id()) {
@@ -254,7 +254,7 @@ impl PdfCraftApp {
         })
         .tab(tab.index())
         .held_ok();
-        // PLAN: assumed `dialogs::host::open(app: &mut PdfCraftApp, dialog: impl StackDialog) -> DialogId` (pdf-hub-w2)
+        // PLAN: assumed `dialogs::host::open(app: &mut PDFgearApp, dialog: impl StackDialog) -> DialogId` (pdf-hub-w2)
         crate::dialogs::host::open(self, dialog);
     }
 

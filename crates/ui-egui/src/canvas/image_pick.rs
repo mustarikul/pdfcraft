@@ -14,7 +14,7 @@ use craft::platform::clipboard::Flavor;
 use craft::ui::canvas_controls::SelectionOutline;
 use craft::ui::contract::Show as _;
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::canvas::{PageGeometry, PageSession, PageXform};
 use pdfcraft_render::DocInfo;
 
@@ -173,13 +173,13 @@ mod picture_tests {
 
     /// The page open with the Select tool on an app whose jobs wait in `jobs`, once it is on screen, and where a point
     /// on it is. The jobs are run only while the page settles.
-    fn open_page(ctx: &egui::Context) -> (Harness<'static, PdfCraftApp>, Arc<ManualJobs>, impl Fn(f32, f32) -> egui::Pos2) {
+    fn open_page(ctx: &egui::Context) -> (Harness<'static, PDFgearApp>, Arc<ManualJobs>, impl Fn(f32, f32) -> egui::Pos2) {
         let jobs = Arc::new(ManualJobs::new());
         let host_jobs = jobs.clone();
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             {
-                let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(host_jobs).build();
+                let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).jobs(host_jobs).build();
                 let services = crate::AppServices::new(
                     Wake::none(),
                     craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new()),
@@ -188,7 +188,7 @@ mod picture_tests {
                     craft::platform::open::FileIntake::new(Wake::none()).0,
                     craft::platform::watch::FileWatch::new(Wake::none()).inline(),
                 );
-                let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+                let mut app = PDFgearApp::with_host(Arc::new(host), services);
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.open_bytes(ctx, "marks.pdf", None, page_with_a_comment_and_a_link()).unwrap();
                 app
@@ -208,7 +208,7 @@ mod picture_tests {
         (h, jobs, move |x, y| r.min + egui::vec2(x * k, (300.0 - y) * k))
     }
 
-    fn click(h: &mut Harness<'static, PdfCraftApp>, p: egui::Pos2) {
+    fn click(h: &mut Harness<'static, PDFgearApp>, p: egui::Pos2) {
         h.hover_at(p);
         h.run_steps(1);
         h.drag_at(p);
@@ -219,7 +219,7 @@ mod picture_tests {
 
     /// A click on a blank part of the page whose pictures are still being found, as on a dense drawing: the search waits
     /// in the jobs, which the test does not run.
-    fn click_still_being_looked_into(h: &mut Harness<'static, PdfCraftApp>, at: &impl Fn(f32, f32) -> egui::Pos2) {
+    fn click_still_being_looked_into(h: &mut Harness<'static, PDFgearApp>, at: &impl Fn(f32, f32) -> egui::Pos2) {
         click(h, at(100.0, 150.0));
         h.run_steps(2);
         let _test = std::thread::current().name().and_then(|n| n.rsplit("::").next()).unwrap_or_default().to_owned();
@@ -330,13 +330,13 @@ pub(crate) fn show_picked(ui: &mut egui::Ui, body: &PageBody<'_>, session: &Page
 pub(crate) fn safe_name(s: &str) -> String {
     let cleaned: String = s.chars().map(|c| if c.is_control() || r#"/\:*?"<>|"#.contains(c) { '_' } else { c }).take(80).collect();
     let cleaned = cleaned.trim().trim_matches('.').to_string();
-    if cleaned.is_empty() { "PdfCraft".into() } else { cleaned }
+    if cleaned.is_empty() { "PDFgear".into() } else { cleaned }
 }
 
 /// The per-user folder that holds the file of the last Copy Image in Original Format: `Clipboard`
 /// in the portable data folder in portable mode ([`crate::settings::portable_dir`]), otherwise the platform's
-/// per-user cache folder: `~/Library/Caches/PdfCraft/Clipboard` (macOS),
-/// `%LOCALAPPDATA%\PdfCraft\Clipboard` (Windows), or `$XDG_CACHE_HOME/pdfcraft/clipboard` /
+/// per-user cache folder: `~/Library/Caches/PDFgear/Clipboard` (macOS),
+/// `%LOCALAPPDATA%\PDFgear\Clipboard` (Windows), or `$XDG_CACHE_HOME/pdfcraft/clipboard` /
 /// `~/.cache/pdfcraft/clipboard` (others). Never the shared temporary folder, where another user
 /// could plant a link or a folder of their own.
 #[cfg(not(target_arch = "wasm32"))]
@@ -347,9 +347,9 @@ fn clipboard_dir() -> Option<std::path::PathBuf> {
     }
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from).filter(|p| p.is_absolute());
     if cfg!(target_os = "macos") {
-        env("HOME").map(|h| h.join("Library/Caches/PdfCraft/Clipboard"))
+        env("HOME").map(|h| h.join("Library/Caches/PDFgear/Clipboard"))
     } else if cfg!(windows) {
-        env("LOCALAPPDATA").map(|d| d.join("PdfCraft").join("Clipboard"))
+        env("LOCALAPPDATA").map(|d| d.join("PDFgear").join("Clipboard"))
     } else {
         env("XDG_CACHE_HOME").or_else(|| env("HOME").map(|h| h.join(".cache"))).map(|d| d.join("pdfcraft/clipboard"))
     }
@@ -370,7 +370,7 @@ fn is_copied_image_name(name: &str) -> bool {
 }
 
 /// Makes `dir` (a real folder, not a link, owned by us and private to us on Unix), removes the
-/// earlier copies PdfCraft wrote there, and writes `bytes` as a new file `name`. Links are never
+/// earlier copies PDFgear wrote there, and writes `bytes` as a new file `name`. Links are never
 /// followed and nothing else in the folder is touched.
 #[cfg(not(target_arch = "wasm32"))]
 fn write_clipboard_file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Result<std::path::PathBuf, String> {
@@ -411,7 +411,7 @@ fn write_clipboard_file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Resu
     Ok(path)
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// ⌘C / Ctrl+C with a picture picked and no text selected: copies the picture in its original format. The document
     /// may have changed since the click: the same picture must still be there, else it is let go. Returns whether
     /// there was a picked picture to copy.
@@ -454,13 +454,13 @@ impl PdfCraftApp {
         }
     }
 
-    /// Writes `bytes` to PdfCraft's private clipboard folder ([`clipboard_dir`]), replacing the
+    /// Writes `bytes` to PDFgear's private clipboard folder ([`clipboard_dir`]), replacing the
     /// previous copy, and puts that file on the system clipboard.
     #[cfg(not(target_arch = "wasm32"))]
     fn put_file_on_clipboard(&mut self, name: &str, bytes: &[u8]) -> Result<(), String> {
         let dir = clipboard_dir().ok_or("there is no folder for the copied file")?;
         let path = write_clipboard_file(&dir, name, bytes)?;
-        // PLAN: assumed `PdfCraftApp.clipboard: craft::platform::clipboard::Clipboard` (pdf-hub-w1, the services given to `with_host`)
+        // PLAN: assumed `PDFgearApp.clipboard: craft::platform::clipboard::Clipboard` (pdf-hub-w1, the services given to `with_host`)
         self.clipboard.write(&[Flavor::files(&[path])]).map(|_| ()).map_err(|e| e.to_string())
     }
 
@@ -479,7 +479,7 @@ mod tests {
     #[test]
     fn file_names_are_safe() {
         assert_eq!(safe_name("a/b:c"), "a_b_c");
-        assert_eq!(safe_name("  ..  "), "PdfCraft");
+        assert_eq!(safe_name("  ..  "), "PDFgear");
         assert_eq!(safe_name("Relazione 2026"), "Relazione 2026");
     }
 
@@ -504,7 +504,7 @@ mod tests {
         std::fs::write(dir.join("Old p1 img1.png"), b"old").unwrap();
         let path = write_clipboard_file(&dir, "New p2 img1.jpg", b"new").unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"new");
-        assert!(dir.join("keep.txt").exists(), "files PdfCraft didn't write are kept");
+        assert!(dir.join("keep.txt").exists(), "files PDFgear didn't write are kept");
         assert!(!dir.join("Old p1 img1.png").exists(), "the previous copy is removed");
         assert!(write_clipboard_file(&dir, "../escape p1 img1.png", b"x").is_err());
         #[cfg(unix)]

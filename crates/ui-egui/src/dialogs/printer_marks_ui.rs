@@ -11,7 +11,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, 
 use craft::ui::runtime::env::Label;
 use pdfcraft_engine::{Edit, PrinterMarks};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::pageboxes::unit_kind;
 use crate::units::Unit;
 
@@ -144,7 +144,7 @@ fn params(count: usize, current: usize, unit: Unit) -> Vec<Param> {
     rows
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens Add Printer Marks over the active document.
     pub(crate) fn open_printer_marks(&mut self, ctx: &egui::Context) {
         let Some((i, id)) = self.active_ids() else { return };

@@ -11,7 +11,7 @@ use craft::host::{Jobs, Wake};
 use craft::print::ui::HostedPrint;
 use pdfcraft_engine::print::{self, Binding, BookletSubset, Content, Layout, Orientation, PageOrder, SizeMode, Subset, spool};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 mod body;
 mod dialog;
@@ -32,7 +32,7 @@ pub(crate) const LABEL_CROP_PAGES: usize = 50;
 #[cfg(not(target_arch = "wasm32"))]
 const TWO_SIDED_READS: usize = 4;
 
-/// Lists the printers off the UI thread (the desktop app sets [`PdfCraftApp::printer_source`]):
+/// Lists the printers off the UI thread (the desktop app sets [`PDFgearApp::printer_source`]):
 /// CUPS' driverless discovery can wait on the network. Without a source the dialog reads them as
 /// it opens, so tests stay deterministic.
 pub type PrinterSource = std::sync::Arc<dyn Fn() -> Vec<spool::Printer> + Send + Sync>;
@@ -62,7 +62,7 @@ pub fn system_printers() -> PrinterSource {
 }
 
 /// Reads whether one printer's driver takes two-sided settings, off the UI thread, for the
-/// printer picked (the desktop app sets [`PdfCraftApp::two_sided_source`]). The printer list
+/// printer picked (the desktop app sets [`PDFgearApp::two_sided_source`]). The printer list
 /// leaves it unknown: reading a driver Windows can't reach takes it about 48 s, so the list
 /// doesn't wait for every printer's (#2192).
 pub type TwoSidedSource = std::sync::Arc<dyn Fn(&str) -> Option<bool> + Send + Sync>;
@@ -224,7 +224,7 @@ pub enum PrintStart {
     Picking,
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Label printing: find each printed page's printed area (a quick low-resolution render, as
     /// Fit Visible does) and which way its text runs. Only the pages being printed are read, at
     /// most [`LABEL_CROP_PAGES`] of them (the rest print whole); read again when they change.
@@ -634,7 +634,7 @@ impl PdfCraftApp {
     }
 
     /// Print through the browser's print dialog: start drawing `sheets` (the pages of the
-    /// print-ready `bytes`), a sheet a frame in [`PdfCraftApp::poll_print`]. A print still being
+    /// print-ready `bytes`), a sheet a frame in [`PDFgearApp::poll_print`]. A print still being
     /// prepared is replaced. The dialog closes at once.
     #[cfg(target_arch = "wasm32")]
     fn print_in_browser(&mut self, name: String, bytes: Vec<u8>, sheets: Vec<(f64, f64)>) -> Result<PrintStart, String> {
@@ -945,12 +945,12 @@ mod tests {
     #[test]
     fn the_progress_card_counts_the_sheets_of_a_print_job() {
         let jobs = Arc::new(craft::host::ManualJobs::new());
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.print_tasks = PrintTasks::new(jobs.clone(), Wake::none());
         // The notices the app queued are posted into one context, as a pass would post them.
         let ctx = egui::Context::default();
-        let card = |app: &mut PdfCraftApp| {
+        let card = |app: &mut PDFgearApp| {
             crate::notices::post_queued(app, &ctx);
             let fraction = crate::notices::progress(app, &ctx, crate::notices::ProgressKey::Print)?;
             let id = app.progress_cards.get(&crate::notices::ProgressKey::Print)?;
@@ -958,7 +958,7 @@ mod tests {
             Some((fraction, cancellable))
         };
         // The outcome notices: every card but a job's progress card, oldest first.
-        let outcomes = |app: &mut PdfCraftApp| {
+        let outcomes = |app: &mut PDFgearApp| {
             crate::notices::post_queued(app, &ctx);
             crate::notices::posted(&ctx)
                 .into_iter()

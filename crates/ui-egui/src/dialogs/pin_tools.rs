@@ -16,7 +16,7 @@ use craft::ui::style::DataColor;
 use craft::ui::text::TextField;
 use egui::{Color32, Ui};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// One tool group as the dialog lists it.
 struct Row {
@@ -52,7 +52,7 @@ impl DisplayOrder<usize> for Listed<'_> {
 impl ItemSource<usize> for Listed<'_> {}
 
 /// The Pin tools dialog on the dialog host. It cannot see the app: a press on Pin or Pinned is left in `toggled`
-/// for [`PdfCraftApp::pin_tools_pass`], which applies it and writes the app's answer back into `pinned`.
+/// for [`PDFgearApp::pin_tools_pass`], which applies it and writes the app's answer back into `pinned`.
 pub(crate) struct PinTools {
     id: DialogId,
     rows: Vec<Row>,
@@ -133,7 +133,7 @@ impl StackDialog for PinTools {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens the Pin tools dialog (Home ▸ Pin a tool…).
     pub(crate) fn open_pin_tools(&mut self) {
         let pinned = pdfcraft_engine::catalog::TOOL_GROUPS.iter().filter(|g| self.is_tool_pinned(g.id)).map(|g| g.id.to_owned()).collect();

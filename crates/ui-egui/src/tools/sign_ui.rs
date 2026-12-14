@@ -10,7 +10,7 @@ use pdfcraft_engine::sign::{self, Appearance, AppearanceLabels, Certificate, Dig
 use pdfcraft_engine::{SignOptions, SignatureInfo, SignatureStatus, StatusCaptions};
 
 use crate::FilePurpose;
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::canvas::{DocView, Snapshot, SnapshotKind};
 
 pub(crate) mod cert_viewer;
@@ -34,7 +34,7 @@ pub struct DigitalIdEntry {
     pub issuer: String,
     pub email: String,
     pub expires: String,
-    /// Why the ID can't sign (a Windows store certificate whose key PdfCraft can't use): shown
+    /// Why the ID can't sign (a Windows store certificate whose key PDFgear can't use): shown
     /// greyed with the reason, and never selectable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unusable: Option<String>,
@@ -183,8 +183,8 @@ pub struct SignView {
     pub field: Option<String>,
 }
 
-/// Where new digital IDs are saved: next to the recovery folder (`…/PdfCraft/Digital IDs`, or
-/// `PdfCraftData/Digital IDs` in portable mode).
+/// Where new digital IDs are saved: next to the recovery folder (`…/PDFgear/Digital IDs`, or
+/// `PDFgearData/Digital IDs` in portable mode).
 fn id_dir() -> Option<PathBuf> {
     crate::recovery::default_dir().and_then(|d| d.parent().map(|p| p.join("Digital IDs")))
 }
@@ -263,7 +263,7 @@ fn entry_unusable(u: &sign::windows::Unusable) -> DigitalIdEntry {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Export certificate: write `c` as PEM into a chosen folder, named after its subject.
     pub(crate) fn export_certificate(&mut self, c: &Certificate) {
         let name = format!("{}.cer", craft::docpath::names::safe_file_name(&c.display_name(), "attachment"));
@@ -756,7 +756,7 @@ mod tests {
     /// Create a digital ID named "Grace Hopper" in `dir`, as Configure New Digital ID ▸ Create
     /// does. Returns where it was saved.
     fn create_in(dir: &std::path::Path) -> Result<PathBuf, String> {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let mut draft = SignDraft::new(0, None, None, None, &[]);
         // P-256 keeps the test fast.
         let key = KEY_ALGORITHMS.iter().position(|k| k.1 == "p256").unwrap();
@@ -779,11 +779,11 @@ mod tests {
 
         let out = PathBuf::from("/scripted/out");
         let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![out.clone()])]));
-        let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).files(files.clone()).build();
+        let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).files(files.clone()).build();
         let (intake, _) = FileIntake::new(Wake::none());
         let clipboard = Clipboard::new(EventClipboard::new(|| 0, |_| Ok(0)));
         let services = crate::AppServices::new(Wake::none(), clipboard, None, None, intake, FileWatch::new(Wake::none()).inline());
-        let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+        let mut app = PDFgearApp::with_host(Arc::new(host), services);
         let key = PrivateKey::generate_p256().unwrap();
         let cert = Certificate::self_signed(&Name::build("../x", "", "", "", ""), &key, sign::Time::from_unix(0), 1, &[1]).unwrap();
         app.export_certificate(&cert);
@@ -797,7 +797,7 @@ mod tests {
         if !crate::i18n::needs_catalogs() {
             return;
         }
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let plain = app.session.create_from_text("t", "No signatures here.").unwrap();
         app.open_bytes(&egui::Context::default(), "plain.pdf", None, plain.as_ref().clone()).unwrap();
         app.views[0].session.texts.insert(0, std::sync::Arc::new(pdfcraft_render::PageText::default()));
@@ -894,7 +894,7 @@ mod tests {
         let dir = scratch();
         let file = dir.join("old.p12");
         std::fs::write(&file, b"not opened").unwrap();
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         app.digital_ids = vec![listed("windows:abc", "Store"), listed(&file.to_string_lossy(), "Old"), listed("/ids/new.p12", "New")];
         let mut draft = SignDraft::new(0, None, None, None, &app.digital_ids);
         draft.selected = Some(2);
@@ -913,7 +913,7 @@ mod tests {
         // leaves only the store ID, which isn't saved.
         assert!(app.remove_digital_id(1));
         assert_eq!(app.sign_draft.as_ref().unwrap().selected, Some(0));
-        let mut fresh = PdfCraftApp::for_unit_tests();
+        let mut fresh = PDFgearApp::for_unit_tests();
         fresh.apply_settings(&app.settings_snapshot());
         assert!(fresh.digital_ids.is_empty(), "the removal survives a restart: {:?}", fresh.digital_ids);
         let _ = std::fs::remove_dir_all(&dir);
@@ -1022,9 +1022,9 @@ mod tests {
         use egui_kittest::{Harness, kittest::Queryable};
 
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             {
-                let mut app = PdfCraftApp::for_unit_tests();
+                let mut app = PDFgearApp::for_unit_tests();
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.digital_ids = vec![listed("/ids/grace.p12", "Grace Hopper")];
                 let mut draft = SignDraft::new(0, None, None, None, &app.digital_ids);
@@ -1069,12 +1069,12 @@ mod tests {
         let saved = create_in(&dir).unwrap();
         let out_pdf = dir.join("signed.pdf");
         let files = std::sync::Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec![out_pdf.clone()])]));
-        let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).files(files).build();
+        let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).files(files).build();
         let (intake, _) = craft::platform::open::FileIntake::new(craft::host::Wake::none());
         let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
         let watch = craft::platform::watch::FileWatch::new(craft::host::Wake::none()).inline();
         let services = crate::AppServices::new(craft::host::Wake::none(), clipboard, None, None, intake, watch);
-        let mut import_app = PdfCraftApp::with_host(std::sync::Arc::new(host), services);
+        let mut import_app = PDFgearApp::with_host(std::sync::Arc::new(host), services);
         let mut import_draft = SignDraft::new(0, None, None, None, &[]);
         import_draft.new_id.create = false;
         import_draft.new_id.file = saved.to_string_lossy().into_owned();

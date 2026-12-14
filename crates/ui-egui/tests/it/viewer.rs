@@ -13,11 +13,11 @@ use craft::platform::watch::FileWatch;
 use craft::ui::dialog::dialog_id;
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use pdfcraft_ui_egui::side_panels::PanelId;
-use pdfcraft_ui_egui::{AppServices, PdfCraftApp, PropsTab};
+use pdfcraft_ui_egui::{AppServices, PDFgearApp, PropsTab};
 use serde_json::json;
 
 /// Opens Document Properties on `tab`, as the command and the tab strip do.
-fn open_properties(h: &mut Harness<'static, PdfCraftApp>, tab: PropsTab) {
+fn open_properties(h: &mut Harness<'static, PDFgearApp>, tab: PropsTab) {
     assert!(h.execute("file.properties"));
     h.run_steps(2);
     let dialog = h.state_mut().dialogs.get_mut_by_id::<HostedParamDialog>(dialog_id("file.properties")).expect("Document Properties is open");
@@ -26,19 +26,19 @@ fn open_properties(h: &mut Harness<'static, PdfCraftApp>, tab: PropsTab) {
 }
 
 /// Sets one row of the open Document Properties dialog, as automation does.
-fn set_properties_field(h: &mut Harness<'static, PdfCraftApp>, field: &str, value: serde_json::Value) {
+fn set_properties_field(h: &mut Harness<'static, PDFgearApp>, field: &str, value: serde_json::Value) {
     let ctx = h.ctx.clone();
     h.state_mut().dialogs.set_json_field(&ctx, dialog_id("file.properties"), field, value).unwrap();
 }
 
 /// The text of one row of the open Document Properties dialog.
-fn properties_text(h: &Harness<'static, PdfCraftApp>, field: &str) -> Option<String> {
+fn properties_text(h: &Harness<'static, PDFgearApp>, field: &str) -> Option<String> {
     let dialog = h.state().dialogs.get_by_id::<HostedParamDialog>(dialog_id("file.properties"))?;
     dialog.fields().text(field).map(str::to_owned)
 }
 
 /// The position in the tab strip of the tab the open Document Properties dialog shows.
-fn shown_properties_tab(h: &Harness<'static, PdfCraftApp>) -> Option<usize> {
+fn shown_properties_tab(h: &Harness<'static, PDFgearApp>) -> Option<usize> {
     h.state().dialogs.get_by_id::<HostedParamDialog>(dialog_id("file.properties")).map(|dialog| dialog.shown_tab())
 }
 
@@ -76,12 +76,12 @@ struct Written(Arc<Mutex<Writes>>);
 type Writes = Vec<Vec<(String, Vec<u8>)>>;
 
 /// An app whose pickers answer from `files` and whose clipboard writes land in `written`.
-fn app_on(files: Arc<ScriptedFiles>, written: &Written) -> PdfCraftApp {
+fn app_on(files: Arc<ScriptedFiles>, written: &Written) -> PDFgearApp {
     app_with_intake(files, written).0
 }
 
 /// [`app_on`], and the sender the file intake's opens arrive through.
-fn app_with_intake(files: Arc<ScriptedFiles>, written: &Written) -> (PdfCraftApp, craft::platform::open::IntakeSender) {
+fn app_with_intake(files: Arc<ScriptedFiles>, written: &Written) -> (PDFgearApp, craft::platform::open::IntakeSender) {
     let sink = written.0.clone();
     let clipboard = Clipboard::new(EventClipboard::new(
         || 0,
@@ -92,15 +92,15 @@ fn app_with_intake(files: Arc<ScriptedFiles>, written: &Written) -> (PdfCraftApp
     ));
     let (intake, sender) = FileIntake::new(Wake::none());
     let services = AppServices::new(Wake::none(), clipboard, None, None, intake, FileWatch::new(Wake::none()).inline());
-    (PdfCraftApp::with_host(Arc::new(Host::builder(crate::control::info()).files(files).build()), services), sender)
+    (PDFgearApp::with_host(Arc::new(Host::builder(crate::control::info()).files(files).build()), services), sender)
 }
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     harness_on(Arc::new(ScriptedFiles::new()), &Written::default())
 }
 
 /// The two documents of [`harness`] on an app whose pickers answer from `files`, and whose clipboard writes land in `written`.
-fn harness_on(files: Arc<ScriptedFiles>, written: &Written) -> Harness<'static, PdfCraftApp> {
+fn harness_on(files: Arc<ScriptedFiles>, written: &Written) -> Harness<'static, PDFgearApp> {
     let written = written.clone();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -309,7 +309,7 @@ fn find_shortcuts_work_from_the_find_field() {
 
 /// Open the find bar on the first document, search for the single uppercase "PAGE" on each
 /// page, and wait until every text layer has answered. Returns the document's view index.
-fn find_one_match_per_page(h: &mut Harness<'static, PdfCraftApp>) -> usize {
+fn find_one_match_per_page(h: &mut Harness<'static, PDFgearApp>) -> usize {
     h.state_mut().active = Some(0);
     h.run_steps(2);
     let view = h.state().active.expect("a document is shown");
@@ -336,7 +336,7 @@ fn find_one_match_per_page(h: &mut Harness<'static, PdfCraftApp>) -> usize {
 /// A match arrives late on the current match's page, ahead of the current one, as a text layer read after the
 /// search started does. Says whether the current match stayed where it was: it does once the reader ended
 /// the automatic following, and moves to the first match from the search's start page while that goes on.
-fn late_match_leaves_current(h: &mut Harness<'static, PdfCraftApp>, view: usize) -> bool {
+fn late_match_leaves_current(h: &mut Harness<'static, PDFgearApp>, view: usize) -> bool {
     let f = h.state_mut().views[view].find.as_mut().expect("the find bar is open");
     let before = f.matches.current_match().cloned().expect("a current match");
     // Ahead of the current match on its own page, or on the page before when it starts the page.
@@ -626,21 +626,21 @@ fn layouts_fit_height_labels_and_system_theme() {
     assert_eq!(h.state().theme_preference, craft::theme::ModeChoice::System);
 }
 
-fn page_input_focused(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn page_input_focused(h: &Harness<'static, PDFgearApp>) -> bool {
     use egui_kittest::kittest::NodeT as _;
     // The view rail shows the active document's editor alone.
     h.query_all(By::new().role(egui::accesskit::Role::TextInput).label("Current page")).any(|n| n.accesskit_node().is_focused())
 }
 
 /// Exercise the real navigation editor, including its focus and Enter handling.
-fn focus_page_input(h: &mut Harness<'static, PdfCraftApp>) {
+fn focus_page_input(h: &mut Harness<'static, PDFgearApp>) {
     let text = h.state().views[h.state().active.unwrap()].page_input.clone();
     h.get(By::new().role(egui::accesskit::Role::TextInput).label("Current page").value(&text)).focus();
     h.run_steps(1);
     assert!(page_input_focused(h), "the actual page editor has focus");
 }
 
-fn type_page_input(h: &mut Harness<'static, PdfCraftApp>, text: &str) {
+fn type_page_input(h: &mut Harness<'static, PDFgearApp>, text: &str) {
     focus_page_input(h);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.run_steps(1);
@@ -649,7 +649,7 @@ fn type_page_input(h: &mut Harness<'static, PdfCraftApp>, text: &str) {
     h.run_steps(2);
 }
 
-fn restart_page_labels(h: &mut Harness<'static, PdfCraftApp>) {
+fn restart_page_labels(h: &mut Harness<'static, PDFgearApp>) {
     use pdfcraft_engine::{Edit, LabelStyle};
     let session = std::mem::take(&mut h.state_mut().session);
     h.state_mut().session = session.with_clock(|| 1_700_000_000);
@@ -1053,7 +1053,7 @@ fn two_page_view_steps_a_spread_at_a_time() {
     h.state_mut().views[0].view.fit = Fit::Width;
     h.state_mut().views[0].view.display = PageDisplay::TwoUp;
     h.run_steps(4);
-    let step = |h: &mut Harness<'static, PdfCraftApp>, key| {
+    let step = |h: &mut Harness<'static, PDFgearApp>, key| {
         h.key_press_modifiers(Modifiers::COMMAND, key);
         h.run_steps(4);
         h.state().views[0].current()
@@ -1133,12 +1133,12 @@ fn initial_view_magnification_offers_25_and_100_percent() {
     use egui::accesskit::Role;
     use pdfcraft_engine::Magnification;
     use pdfcraft_ui_egui::canvas::Fit;
-    fn open_initial_view(h: &mut Harness<'static, PdfCraftApp>) {
+    fn open_initial_view(h: &mut Harness<'static, PDFgearApp>) {
         open_properties(h, PropsTab::InitialView);
         // The dialog's height settles a frame after it opens; egui centers from the previous size.
         h.run_steps(6);
     }
-    fn pick(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
+    fn pick(h: &mut Harness<'static, PDFgearApp>, label: &str) {
         h.get_by_role_and_label(Role::ComboBox, "Magnification").click();
         h.run_steps(3);
         // The list is taller than the popup, so the item may need scrolling into view.
@@ -1149,7 +1149,7 @@ fn initial_view_magnification_offers_25_and_100_percent() {
     }
     /// Clicks OK, then reopens the saved file: its initial magnification, and the zoom and fit
     /// its view opens at.
-    fn save(h: &mut Harness<'static, PdfCraftApp>) -> (Magnification, f64, Fit) {
+    fn save(h: &mut Harness<'static, PDFgearApp>) -> (Magnification, f64, Fit) {
         h.get_by_label("OK").click();
         h.run_steps(3);
         let s = h.state();
@@ -1174,7 +1174,7 @@ fn initial_view_magnification_offers_25_and_100_percent() {
     assert_eq!(save(&mut h), (Magnification::ActualSize, 1.0, Fit::None));
 }
 
-fn drag(h: &mut Harness<'static, PdfCraftApp>, a: egui::Pos2, b: egui::Pos2) {
+fn drag(h: &mut Harness<'static, PDFgearApp>, a: egui::Pos2, b: egui::Pos2) {
     h.hover_at(a);
     h.run_steps(1);
     h.drag_at(a);
@@ -1349,7 +1349,7 @@ fn tab_and_window_show_the_document_title_when_asked() {
     use pdfcraft_engine::Edit;
     let mut h = harness();
     h.run_steps(2);
-    assert_eq!(h.state().window_title, "b.pdf — PdfCraft");
+    assert_eq!(h.state().window_title, "b.pdf — PDFgear");
     {
         let s = h.state_mut();
         let id = s.views[s.active.unwrap()].id;
@@ -1360,12 +1360,12 @@ fn tab_and_window_show_the_document_title_when_asked() {
     }
     h.run_steps(2);
     // The edits are unsaved, so the title says so (#3640).
-    assert_eq!(h.state().window_title, "Quarterly report • — PdfCraft");
+    assert_eq!(h.state().window_title, "Quarterly report • — PDFgear");
     tab(&h, "Quarterly report");
 }
 
 /// The document tab named `name`, saved or modified (the tab bar adds the modified state to the name).
-fn tab<'h>(h: &'h Harness<'static, PdfCraftApp>, name: &str) -> egui_kittest::Node<'h> {
+fn tab<'h>(h: &'h Harness<'static, PDFgearApp>, name: &str) -> egui_kittest::Node<'h> {
     let modified = format!("{name},");
     let name = name.to_owned();
     h.get_by(move |n| n.role() == egui::accesskit::Role::Tab && n.label().is_some_and(|l| l == name || l.starts_with(&modified)))
@@ -1387,19 +1387,19 @@ fn the_window_title_marks_unsaved_changes_until_saved() {
     let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![dir.0.join("b.pdf")])]));
     let mut h = harness_on(files, &Written::default());
     h.run_steps(2);
-    assert_eq!(h.state().window_title, "b.pdf — PdfCraft");
+    assert_eq!(h.state().window_title, "b.pdf — PDFgear");
     {
         let s = h.state_mut();
         let id = s.views[s.active.unwrap()].id;
         s.session.apply(id, Edit::SetInfo { key: "Subject".into(), value: "Budget".into() }).unwrap();
     }
     h.run_steps(2);
-    assert_eq!(h.state().window_title, "b.pdf • — PdfCraft", "unsaved changes (#3640)");
+    assert_eq!(h.state().window_title, "b.pdf • — PDFgear", "unsaved changes (#3640)");
     assert!(h.execute("file.save"));
     h.run_steps(2);
     let s = h.state();
     assert!(!s.session.get(s.views[s.active.unwrap()].id).unwrap().dirty);
-    assert_eq!(s.window_title, "b.pdf — PdfCraft", "saved");
+    assert_eq!(s.window_title, "b.pdf — PDFgear", "saved");
 }
 
 /// #3640: text typed but not yet applied is unsaved work too, as closing the tab says, so the
@@ -1409,7 +1409,7 @@ fn the_window_title_marks_a_draft_that_is_not_applied_yet() {
     use pdfcraft_ui_egui::fill_sign::TypeBox;
     let mut h = harness();
     h.run_steps(2);
-    assert_eq!(h.state().window_title, "b.pdf — PdfCraft");
+    assert_eq!(h.state().window_title, "b.pdf — PDFgear");
     let i = h.state().active.unwrap();
     h.state_mut().views[i].session.fill_text = Some(TypeBox {
         page: 0,
@@ -1423,8 +1423,8 @@ fn the_window_title_marks_a_draft_that_is_not_applied_yet() {
     h.run_steps(2);
     let s = h.state();
     assert!(!s.session.get(s.views[i].id).unwrap().dirty, "nothing applied to the document yet");
-    assert_eq!(s.window_title, "b.pdf • — PdfCraft");
-    assert_eq!(s.page_title, "b.pdf • — PdfCraft");
+    assert_eq!(s.window_title, "b.pdf • — PDFgear");
+    assert_eq!(s.page_title, "b.pdf • — PDFgear");
 }
 
 /// #3640: a document that arrives while the window or browser tab is hidden, when eframe runs
@@ -1460,8 +1460,8 @@ fn a_document_opened_while_hidden_names_the_titles() {
     }
     let s = h.state();
     assert_eq!(s.views.len(), before + 1, "the document opened in logic");
-    assert_eq!(s.page_title, "arrived.pdf — PdfCraft");
-    assert_eq!(s.window_title, "arrived.pdf — PdfCraft");
+    assert_eq!(s.page_title, "arrived.pdf — PDFgear");
+    assert_eq!(s.window_title, "arrived.pdf — PDFgear");
 }
 
 /// #3640: a document that asks to show its own title shows it in the window, but the web page's
@@ -1479,8 +1479,8 @@ fn the_web_page_title_names_the_file_when_the_document_shows_its_title() {
         s.session.apply(id, Edit::SetInitialView(Box::new(v))).unwrap();
     }
     h.run_steps(2);
-    assert_eq!(h.state().window_title, "Budget 2026 • — PdfCraft");
-    assert_eq!(h.state().page_title, "b.pdf • — PdfCraft");
+    assert_eq!(h.state().window_title, "Budget 2026 • — PDFgear");
+    assert_eq!(h.state().page_title, "b.pdf • — PDFgear");
 }
 
 #[test]
@@ -1498,7 +1498,7 @@ fn a_placeholder_title_leaves_the_file_name_on_the_tab_and_window() {
         s.session.apply(id, Edit::SetInitialView(Box::new(v))).unwrap();
     }
     h.run_steps(2);
-    assert_eq!(h.state().window_title, "b.pdf • — PdfCraft");
+    assert_eq!(h.state().window_title, "b.pdf • — PDFgear");
     assert!(h.query_by_label_contains("about:blank").is_none());
 }
 
@@ -1630,7 +1630,7 @@ fn each_document_keeps_its_own_scroll_position() {
     for v in &mut h.state_mut().views {
         v.view.fit = Fit::Width;
     }
-    let show = |h: &mut Harness<'static, PdfCraftApp>, i: usize| {
+    let show = |h: &mut Harness<'static, PDFgearApp>, i: usize| {
         h.state_mut().active = Some(i);
         h.run_steps(4);
         h.state().views[i].current()
@@ -1718,7 +1718,7 @@ fn arrow_and_page_keys_move_through_a_scrolling_document() {
     h.run_steps(4);
     assert_eq!(h.state().views[0].view.display, PageDisplay::Single);
     assert!(h.state().views[0].continuous(), "the default view scrolls continuously");
-    let press = |h: &mut Harness<'static, PdfCraftApp>, key, times: usize| {
+    let press = |h: &mut Harness<'static, PDFgearApp>, key, times: usize| {
         for _ in 0..times {
             h.key_press(key);
             h.run_steps(2);
@@ -1731,7 +1731,7 @@ fn arrow_and_page_keys_move_through_a_scrolling_document() {
     assert_eq!(press(&mut h, Key::ArrowLeft, 1), 1);
     assert_eq!(press(&mut h, Key::ArrowLeft, 1), 0);
     // ↓ scrolls a line at a time, Page Down a screen: count the presses that reach page 2
-    let presses = |h: &mut Harness<'static, PdfCraftApp>, key| {
+    let presses = |h: &mut Harness<'static, PDFgearApp>, key| {
         let mut n = 0;
         while h.state().views[0].current() == 0 {
             press(h, key, 1);
@@ -1768,7 +1768,7 @@ fn up_and_down_turn_pages_in_single_page_view() {
     h.state_mut().views[0].view.continuous = false;
     h.state_mut().views[0].view.fit = Fit::Page;
     h.run_steps(4);
-    let press = |h: &mut Harness<'static, PdfCraftApp>, key, times: usize| {
+    let press = |h: &mut Harness<'static, PDFgearApp>, key, times: usize| {
         for _ in 0..times {
             h.key_press(key);
             h.run_steps(2);
@@ -1808,7 +1808,7 @@ fn left_and_right_scroll_a_page_wider_than_the_window_before_turning_it() {
     h.state_mut().views[0].view.fit = pdfcraft_ui_egui::canvas::Fit::None;
     h.state_mut().views[0].view.zoom = 12.0;
     h.run_steps(6);
-    let press = |h: &mut Harness<'static, PdfCraftApp>, modifiers, key| {
+    let press = |h: &mut Harness<'static, PDFgearApp>, modifiers, key| {
         h.key_press_modifiers(modifiers, key);
         h.run_steps(4);
         let v = &h.state().views[0];
@@ -1828,7 +1828,7 @@ fn left_and_right_scroll_a_page_wider_than_the_window_before_turning_it() {
     assert_eq!(h.state().views[0].current(), 1);
     // Page 2 starts at its left edge, as reading on across: → scrolls it rather than turning
     // again at once.
-    let shown = |h: &Harness<'static, PdfCraftApp>, page: usize| {
+    let shown = |h: &Harness<'static, PDFgearApp>, page: usize| {
         let v = &h.state().views[0];
         (v.page_screen_rect(page).expect("on screen"), v.viewport_rect())
     };
@@ -1877,7 +1877,7 @@ fn left_and_right_follow_the_current_pages_width_in_continuous_view() {
     h.run_steps(6);
     h.state_mut().views[0].go_to_page(0);
     h.run_steps(6);
-    let press = |h: &mut Harness<'static, PdfCraftApp>| {
+    let press = |h: &mut Harness<'static, PDFgearApp>| {
         h.key_press(Key::ArrowRight);
         h.run_steps(4);
         let v = &h.state().views[0];
@@ -1919,7 +1919,7 @@ fn right_scrolls_to_a_spreads_second_page_off_screen_before_turning() {
         h
     };
     let shown =
-        |h: &Harness<'static, PdfCraftApp>| (h.state().views[0].viewport_rect(), h.state().views[0].page_screen_rect(0).expect("page 1 on screen"));
+        |h: &Harness<'static, PDFgearApp>| (h.state().views[0].viewport_rect(), h.state().views[0].page_screen_rect(0).expect("page 1 on screen"));
     // Zoom until page 1's right edge sits half a gap inside the window's.
     let mut zoom = 2.0;
     let mut h = build(zoom);
@@ -1947,7 +1947,7 @@ fn v_h_and_space_pick_the_quick_tools() {
     let mut h = harness();
     h.state_mut().active = Some(0);
     h.run_steps(2);
-    let press = |h: &mut Harness<'static, PdfCraftApp>, key| {
+    let press = |h: &mut Harness<'static, PDFgearApp>, key| {
         h.key_press(key);
         h.run_steps(2);
         h.state().quick_tool
@@ -1962,7 +1962,7 @@ fn v_h_and_space_pick_the_quick_tools() {
     h.state_mut().quick_tool = QuickTool::Crop;
     h.key_down(Key::Space);
     h.run_steps(4);
-    let top = |h: &Harness<'static, PdfCraftApp>| h.state().views[0].page_screen_rect(0).map(|r| r.top());
+    let top = |h: &Harness<'static, PDFgearApp>| h.state().views[0].page_screen_rect(0).map(|r| r.top());
     let before = top(&h);
     let from = h.state().views[0].viewport_rect().center();
     h.hover_at(from);
@@ -2064,7 +2064,7 @@ fn page_down_steps_every_spread_when_several_fit_on_screen() {
 }
 
 /// Open `sizes` in Fit width, continuous, with the Pages panel showing.
-fn pages_panel_harness(sizes: &[(u32, u32)]) -> Harness<'static, PdfCraftApp> {
+fn pages_panel_harness(sizes: &[(u32, u32)]) -> Harness<'static, PDFgearApp> {
     let bytes = sized_fixture(sizes);
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -2084,7 +2084,7 @@ fn pages_panel_harness(sizes: &[(u32, u32)]) -> Harness<'static, PdfCraftApp> {
 }
 
 /// A thumbnail in the Pages panel (the panel lists pages as "Page n" buttons).
-fn thumbnail(h: &Harness<'static, PdfCraftApp>, label: &str) -> egui::Pos2 {
+fn thumbnail(h: &Harness<'static, PDFgearApp>, label: &str) -> egui::Pos2 {
     h.get_all_by_label(label).find(is_thumbnail).expect("the Pages panel thumbnail").rect().center()
 }
 
@@ -2095,7 +2095,7 @@ fn is_thumbnail(node: &egui_kittest::Node<'_>) -> bool {
 }
 
 /// Press and release `button` at `at`.
-fn press(h: &mut Harness<'static, PdfCraftApp>, at: egui::Pos2, button: egui::PointerButton) {
+fn press(h: &mut Harness<'static, PDFgearApp>, at: egui::Pos2, button: egui::PointerButton) {
     h.hover_at(at);
     h.run_steps(1);
     h.event(egui::Event::PointerButton { pos: at, button, pressed: true, modifiers: Default::default() });
@@ -2135,18 +2135,18 @@ fn pages_panel_thumbnails_have_a_context_menu() {
 }
 
 /// Where the Pages panel draws page `n`'s thumbnail.
-fn thumbnail_rect(h: &Harness<'static, PdfCraftApp>, n: usize) -> egui::Rect {
+fn thumbnail_rect(h: &Harness<'static, PDFgearApp>, n: usize) -> egui::Rect {
     h.get_all_by_label(&format!("Page {n}")).find(is_thumbnail).expect("the Pages panel thumbnail").rect()
 }
 
 /// Whether `r` lies wholly in the part of the Pages panel in view.
-fn in_panel_view(h: &Harness<'static, PdfCraftApp>, r: egui::Rect) -> bool {
+fn in_panel_view(h: &Harness<'static, PDFgearApp>, r: egui::Rect) -> bool {
     h.state().views[0].pages_panel.expect("the Pages panel is shown").contains_rect(r)
 }
 
 /// Whether page `n`'s thumbnail is wholly in the Pages panel's view. The panel builds only the thumbnails near its
 /// view, so one it has not built is out of sight.
-fn thumbnail_in_view(h: &Harness<'static, PdfCraftApp>, n: usize) -> bool {
+fn thumbnail_in_view(h: &Harness<'static, PDFgearApp>, n: usize) -> bool {
     h.query_all_by_label(&format!("Page {n}")).find(is_thumbnail).is_some_and(|node| in_panel_view(h, node.rect()))
 }
 
@@ -2157,7 +2157,7 @@ fn pages_panel_thumbnail_size_controls_show_more_pages_and_keep_the_selection() 
     h.run_steps(2);
     let usual = thumbnail_rect(&h, 1).width();
     let zoom = h.state().views[0].zoom();
-    let visible = |h: &Harness<'static, PdfCraftApp>| (1..=30).filter(|n| thumbnail_in_view(h, *n)).count();
+    let visible = |h: &Harness<'static, PDFgearApp>| (1..=30).filter(|n| thumbnail_in_view(h, *n)).count();
     let before = visible(&h);
     h.get_by_label("Smaller Thumbnails").click();
     h.run_steps(4);
@@ -2297,7 +2297,7 @@ fn the_scroll_speed_preference_scales_mouse_wheel_notches() {
         h.state_mut().scroll_speed = speed;
         h.run_steps(2);
         let i = h.state().active.expect("a document is shown");
-        let top = |h: &Harness<'static, PdfCraftApp>| h.state().views[i].page_screen_rect(0).expect("page 1 on screen").min.y;
+        let top = |h: &Harness<'static, PDFgearApp>| h.state().views[i].page_screen_rect(0).expect("page 1 on screen").min.y;
         let before = top(&h);
         h.event(egui::Event::PointerMoved(h.state().views[i].viewport_rect().center()));
         h.event(egui::Event::MouseWheel {
@@ -2344,12 +2344,12 @@ fn the_invert_middle_drag_preference_is_off_by_default_and_kept_in_the_settings(
 }
 
 /// A 40 × 30 picture (one red corner) and a harness showing a PDF of it.
-fn picture_harness() -> (image::RgbaImage, Harness<'static, PdfCraftApp>) {
+fn picture_harness() -> (image::RgbaImage, Harness<'static, PDFgearApp>) {
     picture_harness_sized(egui::vec2(1400.0, 900.0))
 }
 
 /// [`picture_harness`] in a window of this size.
-fn picture_harness_sized(size: egui::Vec2) -> (image::RgbaImage, Harness<'static, PdfCraftApp>) {
+fn picture_harness_sized(size: egui::Vec2) -> (image::RgbaImage, Harness<'static, PDFgearApp>) {
     let mut px = image::RgbaImage::from_pixel(40, 30, image::Rgba([10, 200, 30, 255]));
     px.put_pixel(0, 0, image::Rgba([255, 0, 0, 255]));
     let mut png = std::io::Cursor::new(Vec::new());
@@ -2521,7 +2521,7 @@ fn a_picture_inside_form_artwork_under_text_is_selected_and_copied() {
 
 /// A picture in Edit text & images, right-clicked so its menu is open (in a tall window, so the
 /// whole menu is on screen).
-fn picture_menu() -> (image::RgbaImage, Harness<'static, PdfCraftApp>) {
+fn picture_menu() -> (image::RgbaImage, Harness<'static, PDFgearApp>) {
     let (px, mut h) = picture_harness_sized(egui::vec2(1400.0, 1500.0));
     h.set_option("quick", "edit-text").unwrap();
     h.run_steps(3);
@@ -2535,7 +2535,7 @@ fn picture_menu() -> (image::RgbaImage, Harness<'static, PdfCraftApp>) {
     (px, h)
 }
 
-fn picture_count(h: &Harness<'static, PdfCraftApp>) -> usize {
+fn picture_count(h: &Harness<'static, PDFgearApp>) -> usize {
     let s = h.state();
     s.session.get(s.active_ids().unwrap().1).unwrap().page_images(0).len()
 }
@@ -2559,7 +2559,7 @@ fn the_picture_menu_cuts_a_picture_to_the_clipboard_and_removes_it() {
 #[test]
 fn the_picture_menu_marks_a_picture_for_redaction() {
     let (_, mut h) = picture_menu();
-    let marks = |h: &Harness<'static, PdfCraftApp>| {
+    let marks = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.active_ids().unwrap().1).unwrap().redaction_marks()
     };
@@ -2647,7 +2647,7 @@ fn mouse_wheel_scrolls_while_selecting_text() {
     h.event(egui::Event::PointerButton { pos: end, button: egui::PointerButton::Primary, pressed: false, modifiers: egui::Modifiers::NONE });
     h.run_steps(2);
 }
-fn selection_wheel_harness() -> (Harness<'static, PdfCraftApp>, usize, egui::Pos2) {
+fn selection_wheel_harness() -> (Harness<'static, PDFgearApp>, usize, egui::Pos2) {
     let mut h = harness();
     h.set_option("zoom", "200").unwrap();
     h.set_option("left", "closed").unwrap();
@@ -2819,7 +2819,7 @@ fn page_command_without_selection_acts_on_the_page_pressed() {
     // Page 2 was gone to earlier; both pages show whole, so it stays current.
     h.set_option("page", "2").unwrap();
     h.run_steps(5);
-    let at = |h: &Harness<'static, PdfCraftApp>, page: usize| {
+    let at = |h: &Harness<'static, PDFgearApp>, page: usize| {
         let v = &h.state().views[h.state().active.unwrap()];
         v.page_screen_rect(page).expect("page on screen").center()
     };
@@ -2895,8 +2895,8 @@ fn the_accessible_window_has_the_window_title_as_its_name() {
     use egui_kittest::kittest::NodeT as _;
     let mut h = harness();
     h.run_steps(2);
-    let name = |h: &Harness<'static, PdfCraftApp>| h.root().accesskit_node().label().map(|l| l.to_string());
-    assert_eq!(name(&h).as_deref(), Some("b.pdf — PdfCraft"));
+    let name = |h: &Harness<'static, PDFgearApp>| h.root().accesskit_node().label().map(|l| l.to_string());
+    assert_eq!(name(&h).as_deref(), Some("b.pdf — PDFgear"));
     {
         use pdfcraft_engine::Edit;
         let s = h.state_mut();
@@ -2908,7 +2908,7 @@ fn the_accessible_window_has_the_window_title_as_its_name() {
     }
     h.run_steps(2);
     // Unsaved, so it carries the window title's mark too (#3640).
-    assert_eq!(name(&h).as_deref(), Some("Quarterly report • — PdfCraft"));
+    assert_eq!(name(&h).as_deref(), Some("Quarterly report • — PDFgear"));
     assert_eq!(name(&h), Some(h.state().window_title.clone()));
 }
 

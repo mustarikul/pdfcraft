@@ -2,7 +2,7 @@
 //! subscript; line and paragraph spacing; horizontal scale and character spacing. One framework
 //! `FormatText` panel serves a paragraph being edited (with the fonts already on its page and the
 //! spacing controls) and added text (the page's fonts, installed/loaded fonts, standard families,
-//! size, colour, style, alignment and character spacing). What PdfCraft can't apply yet (lists, or
+//! size, colour, style, alignment and character spacing). What PDFgear can't apply yet (lists, or
 //! line and paragraph spacing and scale for added text) is shown disabled and says so
 //! ([`unsupported`]).
 //!
@@ -27,7 +27,7 @@ use craft::ui::sections::Section;
 use pdfcraft_engine::text_script::Script;
 use pdfcraft_engine::{AddedText, FontFamily, TextAlign};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::content_ui::TextDraft;
 use crate::edit_text_ui::{Extras, LineEditor, SelectionFormatting};
 
@@ -94,7 +94,7 @@ enum Recolour {
 }
 
 /// Applies the colour a picker answered to what it was asked for, as one change.
-fn recolour(ctx: &egui::Context, app: &mut PdfCraftApp, view: usize, which: Recolour, color: craft::theme::Srgba) {
+fn recolour(ctx: &egui::Context, app: &mut PDFgearApp, view: usize, which: Recolour, color: craft::theme::Srgba) {
     let rgb = [color.r, color.g, color.b].map(f64::from);
     match which {
         Recolour::Paragraph => {
@@ -448,7 +448,7 @@ fn pick_installed<'a>(
 /// colour picker, whose answer is applied to the same target when it comes. `fmt` is the open
 /// paragraph's ([`values`]); `sources` are the page's document fonts.
 pub(crate) fn panel(
-    app: &mut PdfCraftApp,
+    app: &mut PDFgearApp,
     ui: &mut egui::Ui,
     view: usize,
     target: Target,
@@ -687,7 +687,7 @@ impl AddedFontAction {
     }
 
     /// Runs any deferred font picker, installed-font load or rescan for `page`.
-    fn finish(self, ctx: &egui::Context, app: &mut PdfCraftApp, page: Option<usize>) {
+    fn finish(self, ctx: &egui::Context, app: &mut PDFgearApp, page: Option<usize>) {
         if self.load
             && let Some(page) = page
         {
@@ -715,7 +715,7 @@ impl AddedFontAction {
 /// Applies the edits of one pass to `target`: the engine edit that follows is one undoable change
 /// (`apply_line_format`, `restyle_draft` or an `UpdateContent`), made only when something changed.
 /// Only this pass's own edits are applied, so a second pass in a frame applies nothing again.
-pub(crate) fn apply(ctx: &egui::Context, app: &mut PdfCraftApp, view: usize, target: Target, edits: &[EditEvent<FormatTextChange>]) {
+pub(crate) fn apply(ctx: &egui::Context, app: &mut PDFgearApp, view: usize, target: Target, edits: &[EditEvent<FormatTextChange>]) {
     let changes = committed(edits);
     if changes.is_empty() {
         return;
@@ -797,7 +797,7 @@ pub(crate) fn apply(ctx: &egui::Context, app: &mut PdfCraftApp, view: usize, tar
 
 /// The open paragraph's changes applied to its editor; whether anything changed, so the caller
 /// applies the paragraph.
-fn apply_paragraph(ctx: &egui::Context, app: &mut PdfCraftApp, ed: &mut LineEditor, changes: &[&FormatTextChange]) -> bool {
+fn apply_paragraph(ctx: &egui::Context, app: &mut PDFgearApp, ed: &mut LineEditor, changes: &[&FormatTextChange]) -> bool {
     let before = (ed.look.clone(), ed.extras);
     let mut changed = false;
     // An installed family and its style row arrive as two changes of the same pass.
@@ -885,8 +885,8 @@ mod tests {
     }
 
     /// An app with one added text, "Proof", on page 0.
-    fn app_with_text() -> PdfCraftApp {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app_with_text() -> PDFgearApp {
+        let mut app = PDFgearApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "a.pdf", None, one_page_pdf()).unwrap();
         let text = AddedText { rect: [20.0, 200.0, 180.0, 220.0], text: "Proof".into(), size: 12.0, ..Default::default() };
@@ -895,7 +895,7 @@ mod tests {
     }
 
     /// The added text as the page has it.
-    fn item(app: &PdfCraftApp) -> AddedText {
+    fn item(app: &PDFgearApp) -> AddedText {
         match &app.session.get(app.views[0].id).unwrap().added()[0].content {
             pdfcraft_engine::AddedContent::Text(t) => t.clone(),
             other => panic!("{other:?}"),
@@ -903,11 +903,11 @@ mod tests {
     }
 
     /// How many changes the document has to undo.
-    fn undo_depth(app: &PdfCraftApp) -> usize {
+    fn undo_depth(app: &PDFgearApp) -> usize {
         app.session.get(app.views[0].id).unwrap().undo_depth()
     }
 
-    fn open_draft(app: &mut PdfCraftApp) -> TextDraft {
+    fn open_draft(app: &mut PDFgearApp) -> TextDraft {
         let stored = item(app);
         let draft = TextDraft::new(0, Some(0), stored.rect, stored.text.clone(), stored);
         app.views[0].session.content.draft = Some(draft.clone());

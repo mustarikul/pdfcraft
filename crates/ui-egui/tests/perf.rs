@@ -6,7 +6,7 @@
 use craft::pages::ui::view::GoTo;
 use craft::ui::testing::last_pass_runs;
 use egui_kittest::Harness;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 /// `n` text pages with a few comments each, so panels and overlays have work to do.
 fn big(n: usize) -> Vec<u8> {
@@ -61,7 +61,7 @@ fn named_comments(n: usize) -> Vec<u8> {
 }
 
 /// The app with `bytes` open and each of `options` set, stepped at 60 frames a second.
-fn harness(bytes: Vec<u8>, options: &[(&str, &str)]) -> Harness<'static, PdfCraftApp> {
+fn harness(bytes: Vec<u8>, options: &[(&str, &str)]) -> Harness<'static, PDFgearApp> {
     let options: Vec<(String, String)> = options.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
         install_runtime(&cc.egui_ctx);
@@ -87,7 +87,7 @@ fn short(name: &str) -> &str {
 
 /// What one frame cost: the runs of the component type `row` (every type when `None`) in the frame's last pass, and the
 /// passes the frame ran.
-fn frame_work(h: &mut Harness<'static, PdfCraftApp>, row: Option<&str>) -> (u32, u64) {
+fn frame_work(h: &mut Harness<'static, PDFgearApp>, row: Option<&str>) -> (u32, u64) {
     let before = h.ctx.cumulative_pass_nr();
     h.step();
     let passes = h.ctx.cumulative_pass_nr().saturating_sub(before);
@@ -98,10 +98,10 @@ fn frame_work(h: &mut Harness<'static, PdfCraftApp>, row: Option<&str>) -> (u32,
 /// The most runs and passes in one frame over `frames` frames, `each` run before every frame. A frame that replays a settled
 /// region runs nothing, so the maximum over several frames is the work of the frames that did run.
 fn most_work(
-    h: &mut Harness<'static, PdfCraftApp>,
+    h: &mut Harness<'static, PDFgearApp>,
     row: Option<&str>,
     frames: usize,
-    mut each: impl FnMut(&mut Harness<'static, PdfCraftApp>, usize),
+    mut each: impl FnMut(&mut Harness<'static, PDFgearApp>, usize),
 ) -> (u32, u64) {
     let mut most = (0, 0);
     for frame in 0..frames {
@@ -201,12 +201,12 @@ fn panels_build_only_the_rows_in_view() {
 
 /// An app on the default host with test services: no wake-ups, no autosave folder, the GitHub update
 /// source, a fresh intake and an inline watch (as `tests/it/control.rs`' `new_app`).
-fn new_app() -> pdfcraft_ui_egui::PdfCraftApp {
+fn new_app() -> pdfcraft_ui_egui::PDFgearApp {
     use craft::host::{AppInfo, Host, Wake};
     use craft::platform::clipboard::{Clipboard, SystemClipboard};
     use craft::platform::open::FileIntake;
     use craft::platform::watch::FileWatch;
-    let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "test" }).build();
+    let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "test" }).build();
     let services = pdfcraft_ui_egui::AppServices::new(
         Wake::none(),
         Clipboard::new(SystemClipboard::new()),
@@ -215,7 +215,7 @@ fn new_app() -> pdfcraft_ui_egui::PdfCraftApp {
         FileIntake::new(Wake::none()).0,
         FileWatch::new(Wake::none()).inline(),
     );
-    pdfcraft_ui_egui::PdfCraftApp::with_host(std::sync::Arc::new(host), services)
+    pdfcraft_ui_egui::PDFgearApp::with_host(std::sync::Arc::new(host), services)
 }
 
 /// Installs the framework runtime on a harness context, as `tests/it/support`'s `install_runtime` (L-227).

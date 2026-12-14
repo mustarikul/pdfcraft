@@ -8,7 +8,7 @@ use crate::support::AppHarness as _;
 use craft::host::{ManualJobs, ScriptedFiles};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::{PdfCraftApp, RightPanel};
+use pdfcraft_ui_egui::{PDFgearApp, RightPanel};
 
 /// A one-page PDF.
 const PAGE: &[u8] = b"%PDF-1.7
@@ -73,7 +73,7 @@ fn portfolio(catalog: &str, files: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 /// A harness whose app is built by `setup` on a host with held jobs and picks, and the jobs.
-fn harness_with(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'static, PdfCraftApp>, Arc<ManualJobs>) {
+fn harness_with(setup: impl FnOnce(&mut PDFgearApp) + 'static) -> (Harness<'static, PDFgearApp>, Arc<ManualJobs>) {
     let jobs = Arc::new(ManualJobs::new());
     let parts = Mutex::new(Some((jobs.clone(), setup)));
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
@@ -91,7 +91,7 @@ fn harness_with(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'sta
 }
 
 /// The app with `pdf` opened as `portfolio.pdf`, the reader keeping the right panel closed or not.
-fn opened(pdf: Vec<u8>, panel_closed: bool) -> Harness<'static, PdfCraftApp> {
+fn opened(pdf: Vec<u8>, panel_closed: bool) -> Harness<'static, PDFgearApp> {
     harness_with(move |app| {
         if panel_closed {
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -102,14 +102,14 @@ fn opened(pdf: Vec<u8>, panel_closed: bool) -> Harness<'static, PdfCraftApp> {
 }
 
 /// The open tabs' names, and the active one's.
-fn tabs(h: &Harness<'static, PdfCraftApp>) -> (Vec<String>, Option<String>) {
+fn tabs(h: &Harness<'static, PDFgearApp>) -> (Vec<String>, Option<String>) {
     let s = h.state();
     let name = |i: usize| s.views.get(i).and_then(|v| s.session.get(v.id)).map(|d| d.name.clone());
     ((0..s.views.len()).filter_map(name).collect(), s.active.and_then(name))
 }
 
 /// Make the tab at `index` the active one by clicking its name in the tab strip.
-fn select(h: &mut Harness<'static, PdfCraftApp>, index: usize) {
+fn select(h: &mut Harness<'static, PDFgearApp>, index: usize) {
     let name = tabs(h).0[index].clone();
     // The tab strip is the topmost node with the document's name; a file list may repeat it below.
     let tab = h.get_all_by_label(&name).min_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).expect("the tab is on screen");
@@ -118,18 +118,18 @@ fn select(h: &mut Harness<'static, PdfCraftApp>, index: usize) {
 }
 
 /// Whether the dock has the side panel `panel` open; its rail icon shows whether or not it is.
-fn panel_shown(h: &Harness<'static, PdfCraftApp>, panel: RightPanel) -> bool {
+fn panel_shown(h: &Harness<'static, PDFgearApp>, panel: RightPanel) -> bool {
     crate::support::right(h.state()) == Some(panel)
 }
 
 /// The reader picks the right panel `panel`, or closes it with `None`.
-fn choose_panel(h: &mut Harness<'static, PdfCraftApp>, panel: Option<RightPanel>) {
+fn choose_panel(h: &mut Harness<'static, PDFgearApp>, panel: Option<RightPanel>) {
     h.state_mut().choose_right_panel(panel);
     h.run_steps(2);
 }
 
 /// Answer the password dialog: type `password` and press Open, or press Cancel.
-fn answer_password(h: &mut Harness<'static, PdfCraftApp>, password: Option<&str>) {
+fn answer_password(h: &mut Harness<'static, PDFgearApp>, password: Option<&str>) {
     // PLAN: the dialog's field and button labels are assumed (framework password pattern).
     match password {
         Some(password) => {

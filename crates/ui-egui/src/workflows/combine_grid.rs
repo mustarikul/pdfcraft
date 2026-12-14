@@ -17,7 +17,7 @@ use craft::ui::primitives::textures::{TextureState, ThumbRequest};
 use craft::ui::tile_grid::{GridEvent, GridZoom, Tile, TileActionPlace, TileGrid, TileGroup, TilePartEvent, TileZoom};
 use pdfcraft_render::RenderConfig;
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::combine_ui::{CombineFile, CombineKey, CombineTab, RowAction};
 
 mod card;
@@ -217,7 +217,7 @@ fn delete_action(selection: &Selection<CombineKey>) -> Option<RowAction> {
 /// `twice` whether its file is in the list again, both in list order. Returns what the user did, in order.
 // PLAN: the signature is `(app, ui, checks, twice) -> Vec<RowAction>`: the table's colours and selection
 // flags are gone, and one pass can report several actions (owner of the caller: pdf-workflows-w6).
-pub(crate) fn grid(app: &mut PdfCraftApp, ui: &mut egui::Ui, checks: &[Result<usize, String>], twice: &[bool]) -> Vec<RowAction> {
+pub(crate) fn grid(app: &mut PDFgearApp, ui: &mut egui::Ui, checks: &[Result<usize, String>], twice: &[bool]) -> Vec<RowAction> {
     let ctx = ui.ctx().clone();
     let lists = app.combine_page_lists();
     let rows = rows_of(&app.combine_draft, &lists);
@@ -312,7 +312,7 @@ pub(crate) fn grid(app: &mut PdfCraftApp, ui: &mut egui::Ui, checks: &[Result<us
     actions
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// The pages of each file shown as its pages in the grid, by entry id.
     fn combine_page_lists(&self) -> HashMap<u64, PageList> {
         let expanded = &self.combine_tab.expanded;

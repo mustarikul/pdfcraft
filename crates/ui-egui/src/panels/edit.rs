@@ -12,7 +12,7 @@ use craft::ui::runtime::env::Label;
 use craft::ui::sections::{HeaderAction, Panel, Section};
 use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid, TileGroup};
 
-use super::{Availability, PdfCraftApp, ToolGroup, ToolItem, catalog};
+use super::{Availability, PDFgearApp, ToolGroup, ToolItem, catalog};
 
 /// The page operations Edit shows as a row of icon buttons, as Acrobat's Edit panel does.
 const EDIT_PAGE_BUTTONS: [&str; 4] = ["page.rotate", "page.insert", "page.delete", "page.extract"];
@@ -28,7 +28,7 @@ const EDIT_OTHER_TOOLS: [&str; 3] = ["combine", "redact", "form"];
 /// Add content with the rarer items under More; and Other options, the neighbouring tools.
 /// Edit text & images itself is on the floating toolbar, and on from the moment Edit opens.
 /// Every item comes from the catalogue, so its label, icon and availability have one source.
-pub(super) fn edit_panel(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static ToolGroup) {
+pub(super) fn edit_panel(app: &mut PDFgearApp, ui: &mut egui::Ui, g: &'static ToolGroup) {
     let items = || g.sections.iter().flat_map(|s| s.items.iter());
     let item = |command: &str| items().find(|i| i.command == command);
     let mut run = None;
@@ -113,7 +113,7 @@ pub(super) fn edit_panel(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static T
 
 /// A tool entry with further commands (Add / Update / Remove): pressing the row `opener` opens a
 /// menu (a click or the activation key), and each command is enabled by its own needs. Returns the command chosen.
-pub(super) fn actions_menu(app: &PdfCraftApp, ui: &mut egui::Ui, opener: &egui::Response, item: &ToolItem) -> Option<&'static str> {
+pub(super) fn actions_menu(app: &PDFgearApp, ui: &mut egui::Ui, opener: &egui::Response, item: &ToolItem) -> Option<&'static str> {
     let entries: Vec<Entry<usize>> = item
         .actions
         .iter()
@@ -172,7 +172,7 @@ impl craft::behavior::ItemSource<usize> for Stamps {
 
 /// Add a stamp: Dynamic, Sign Here and Standard Business stamps; click one, then click on the
 /// page to place it.
-pub(super) fn stamp_palette(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(super) fn stamp_palette(app: &mut PDFgearApp, ui: &mut egui::Ui) {
     use pdfcraft_engine::{StampGroup, StampKind};
     // The dock's group header already names the tool and closes it; a second title here showed "Add a stamp" twice.
     let shown = Panel::new(tl!("Add a stamp").to_string()).show(ui, |ui, _| {
@@ -278,9 +278,9 @@ fn centred_text(cx: &craft::ui::primitives::ContentPainterCx<'_>, at: egui::Pos2
 /// Edit a PDF ▸ Format text: for the selected added text (one undoable change), or the style
 /// new text gets.
 /// Whether it showed anything.
-fn format_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> bool {
+fn format_section(app: &mut PDFgearApp, ui: &mut egui::Ui) -> bool {
     use crate::format_text_ui::{Target, panel};
-    let page_fonts = |app: &PdfCraftApp, view: usize, page: usize, include_choice_only: bool| -> Vec<(String, String)> {
+    let page_fonts = |app: &PDFgearApp, view: usize, page: usize, include_choice_only: bool| -> Vec<(String, String)> {
         app.views
             .get(view)
             .and_then(|v| app.session.get(v.id))
@@ -364,7 +364,7 @@ fn format_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> bool {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Format text changed while added text is being typed in view `index`: the box takes the new
     /// style at once and stays open. Text already on the page is updated with what has been typed,
     /// as one undoable change; new text waits until it is finished. Text typed after this styling

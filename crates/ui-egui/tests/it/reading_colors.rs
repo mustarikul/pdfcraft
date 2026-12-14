@@ -5,7 +5,7 @@ use crate::support::AppHarness as _;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_render::ReadingColors;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 /// One valid page (proper xref, so no repair banner covers the dialog): black text on white.
 fn pdf() -> Vec<u8> {
@@ -39,7 +39,7 @@ fn pending_pages_use_document_reading_background() {
             // Draw the real canvas without finishing the render frame, so no texture can
             // race the assertion or hide the pending-page background.
             let mut raw = RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(900.0, 600.0))), ..Default::default() };
-            <PdfCraftApp as eframe::App>::raw_input_hook(&mut app, &ctx, &mut raw);
+            <PDFgearApp as eframe::App>::raw_input_hook(&mut app, &ctx, &mut raw);
             let mut textures = usize::MAX;
             let mut output = ctx.run_ui(raw, |ui| {
                 let rect = ui.max_rect();
@@ -71,7 +71,7 @@ fn pending_pages_use_document_reading_background() {
 }
 
 /// Picks `option` in the Appearance page's Reading colours row, a select whose options show once it is opened.
-fn pick_reading_colours(h: &mut Harness<'static, PdfCraftApp>, option: &str) {
+fn pick_reading_colours(h: &mut Harness<'static, PDFgearApp>, option: &str) {
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Reading colours").scroll_to_me();
     h.run_steps(3);
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Reading colours").click();
@@ -127,7 +127,7 @@ fn reading_colours_preference_round_trips() {
     restored.apply_settings(&h.state().settings_snapshot());
     assert_eq!(restored.reading_colors, ReadingColors::WHITE_ON_BLACK);
     // A settings file without the field keeps Off.
-    let restore = |app: &mut PdfCraftApp, json: &str| app.apply_settings(&pdfcraft_ui_egui::settings::import_json(json).0);
+    let restore = |app: &mut PDFgearApp, json: &str| app.apply_settings(&pdfcraft_ui_egui::settings::import_json(json).0);
     let mut fresh = crate::control::new_app();
     restore(&mut fresh, r#"{"theme": "dark"}"#);
     assert_eq!(fresh.reading_colors, ReadingColors::default());
