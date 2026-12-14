@@ -1399,21 +1399,21 @@ mod tests {
     /// side edge level with one paragraph rewraps that paragraph and no other.
     #[test]
     fn an_edge_goes_to_the_box_the_pointer_is_level_with() {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PDFgearApp::for_unit_tests();
         app.open_bytes(&egui::Context::default(), "two.pdf", None, two_paragraphs()).unwrap();
         let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             app
         });
         h.run_steps(4);
         let ctx = h.ctx.clone();
         assert!(h.state_mut().execute(&ctx, "edit.edit_text"));
         h.run_steps(2);
-        let blocks = |h: &egui_kittest::Harness<'static, crate::PdfCraftApp>| {
+        let blocks = |h: &egui_kittest::Harness<'static, crate::PDFgearApp>| {
             let s = h.state();
             s.session.get(s.views[0].id).unwrap().text_blocks(0)
         };
-        let rows_of = |h: &egui_kittest::Harness<'static, crate::PdfCraftApp>, start: &str| {
+        let rows_of = |h: &egui_kittest::Harness<'static, crate::PDFgearApp>, start: &str| {
             blocks(h).into_iter().find(|b| b.text.starts_with(start)).map(|b| b.rows.len())
         };
         let before = blocks(&h);
@@ -1422,7 +1422,7 @@ mod tests {
         let r = h.state().views[0].page_screen_rect(0).expect("on screen");
         let k = r.width() / 400.0;
         let screen = |x: f64, y: f64| pos2(r.left() + x as f32 * k, r.top() + (300.0 - y as f32) * k);
-        let drag = |h: &mut egui_kittest::Harness<'static, crate::PdfCraftApp>, from: Pos2, to: Pos2| {
+        let drag = |h: &mut egui_kittest::Harness<'static, crate::PDFgearApp>, from: Pos2, to: Pos2| {
             h.hover_at(from);
             h.run_steps(1);
             h.drag_at(from);
@@ -1519,8 +1519,8 @@ mod tests {
     }
 
     /// An app with one text document open, and an editor on its first paragraph.
-    fn preview_app() -> (crate::PdfCraftApp, LineEditor) {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+    fn preview_app() -> (crate::PDFgearApp, LineEditor) {
+        let mut app = crate::PDFgearApp::for_unit_tests();
         let bytes = app.session.create_from_text("Preview", "Preview text").unwrap();
         app.open_bytes(&egui::Context::default(), "preview.pdf", None, bytes.as_ref().clone()).unwrap();
         let doc = app.session.get(app.views[0].id).unwrap();
@@ -1651,7 +1651,7 @@ mod tests {
             confidence: None,
             source: "ocrs".into(),
         };
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PDFgearApp::for_unit_tests();
         let png = pdfcraft_engine::export::encode_png(200, 100, &[235u8; 200 * 100 * 4]).unwrap();
         let bytes = app.session.create_from_images(&[("scan.png".into(), png)]).unwrap();
         app.open_bytes(&egui::Context::default(), "scan.pdf", None, bytes.as_ref().clone()).unwrap();

@@ -1,7 +1,7 @@
 //! Keep the restored Windows window on its monitor after a first launch or DPI change.
 
 use winit::raw_window_handle::{HasWindowHandle as _, RawWindowHandle};
-use winsafe::{HMONITOR, HWND, POINT, RECT, WINDOWPLACEMENT, co};
+use winsafe::{HMONITOR, HWND, HwndPlace, POINT, RECT, SIZE, WINDOWPLACEMENT, co};
 
 // Win32 keeps the normal outer rectangle in workspace coordinates even while the HWND is iconic.
 // Store it without translating it through the minimized window's client size, location or DPI.
@@ -31,7 +31,7 @@ pub(super) fn save(window: &winit::window::Window, storage: &mut dyn eframe::Sto
 
 pub(super) fn restore(window: &winit::window::Window, storage: Option<&dyn eframe::Storage>, zoom: f32) {
     // Presentation belongs to the document session. An OS fullscreen flag restored
-    // by eframe while PdfCraft is showing Home otherwise leaves Home without captions.
+    // by eframe while PDFgear is showing Home otherwise leaves Home without captions.
     if window.fullscreen().is_some() {
         window.set_fullscreen(None);
     }
@@ -75,11 +75,11 @@ fn with_hwnd(window: &winit::window::Window, mut action: impl FnMut(&HWND) -> wi
         if hwnd.ptr() as isize == raw.hwnd.get()
             && let Err(error) = action(&hwnd)
         {
-            log::warn!("could not apply the PdfCraft window placement: {error}");
+            log::warn!("could not apply the PDFgear window placement: {error}");
         }
         true
     }) {
-        log::warn!("could not read the PdfCraft window placement: {error}");
+        log::warn!("could not read the PDFgear window placement: {error}");
     }
 }
 
@@ -165,4 +165,35 @@ mod tests {
         assert!(fitted(old, work) == Some(expected));
         assert!(fitted(expected, work).is_none());
     }
+}
+
+/// A maximized borderless window can end up covering the whole monitor, taskbar included (seen with a
+/// taskbar on the left or right after minimizing or resizing). Windows then hides the taskbar and the
+/// app leaves a black strip where it was. Moves such a window back onto the monitor's work area.
+pub(super) fn keep_clear_of_taskbar(window: &winit::window::Window) {
+    if window.fullscreen().is_some() {
+        return;
+    }
+    with_hwnd(window, |hwnd| {
+        if !hwnd.IsZoomed() || hwnd.IsIconic() {
+            return Ok(());
+        }
+        let info = hwnd.MonitorFromWindow(co::MONITOR::DEFAULTTONEAREST).GetMonitorInfo()?;
+        let (m, k) = (info.rcMonitor, info.rcWork);
+        if (m.left, m.top, m.right, m.bottom) == (k.left, k.top, k.right, k.bottom) {
+            return Ok(());
+        }
+        let r = hwnd.GetWindowRect()?;
+        if !(r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom) {
+            return Ok(());
+        }
+        hwnd.SetWindowPos(
+            HwndPlace::None,
+            POINT { x: k.left, y: k.top },
+            SIZE { cx: k.right - k.left, cy: k.bottom - k.top },
+            co::SWP::NOZORDER | co::SWP::NOACTIVATE | co::SWP::FRAMECHANGED | co::SWP::NOCOPYBITS,
+        )?;
+        let _ = hwnd.InvalidateRect(None, false);
+        Ok(())
+    });
 }

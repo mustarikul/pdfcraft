@@ -22,7 +22,7 @@ use pdfcraft_engine::{DocId, Session};
 
 // PLAN: assumed `super::job_count::JobCount` (pdf-print-ocr-w6): `Default`, `set(done, total)`, `read() -> (usize, usize)`, `cancel()`, `cancelled() -> bool`.
 use super::job_count::JobCount;
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 mod panes;
 mod screen;
@@ -899,7 +899,7 @@ impl OcrVerify {
     /// anything runs — the render, the recognition and the engine probe (a `--list-langs`
     /// process for Tesseract) happen off it, with the status line and a Cancel while they run.
     /// The reading is applied by [`Self::land_reread`] when it lands.
-    pub fn start_reread(&mut self, app: &mut PdfCraftApp, page: usize, region: Option<[f32; 4]>) {
+    pub fn start_reread(&mut self, app: &mut PDFgearApp, page: usize, region: Option<[f32; 4]>) {
         if self.phase != Phase::ReviewReady || self.reread.is_some() {
             return; // one re-read at a time, and never under a run
         }
@@ -937,7 +937,7 @@ impl OcrVerify {
         self.message = if is_region { tl!("Re-reading the region…").to_string() } else { tl!("Re-reading the page…").to_string() };
         self.ticket = self.ticket.wrapping_add(1);
         let ticket = self.ticket;
-        // PLAN: assumed `PdfCraftApp::verify_jobs: JobQueue<VerifyJob, VerifyDone>` and `PdfCraftApp::wake: craft_host::Wake` (pdf-hub-w1).
+        // PLAN: assumed `PDFgearApp::verify_jobs: JobQueue<VerifyJob, VerifyDone>` and `PDFgearApp::wake: craft_host::Wake` (pdf-hub-w1).
         let wake = app.wake.clone();
         app.verify_jobs.submit(VerifyJob::Reread(ticket), Priority::default(), move |cancel| {
             let result = pdfcraft_engine::ocr::recognizers(&job.settings).and_then(|r| {
@@ -970,7 +970,7 @@ impl OcrVerify {
 
     /// The web build: start what waited for the models once the download is over.
     #[cfg(target_arch = "wasm32")]
-    pub(crate) fn poll_models(&mut self, app: &mut PdfCraftApp) {
+    pub(crate) fn poll_models(&mut self, app: &mut PDFgearApp) {
         if self.awaiting_models.is_none() {
             return;
         }
@@ -988,7 +988,7 @@ impl OcrVerify {
     /// The model download is over: run what waited for it, or say why it can't. Nothing runs
     /// once the screen is closed.
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-    pub(crate) fn models_landed(&mut self, app: &mut PdfCraftApp, outcome: Result<(), String>) {
+    pub(crate) fn models_landed(&mut self, app: &mut PDFgearApp, outcome: Result<(), String>) {
         let Some(what) = self.awaiting_models.take() else { return };
         self.message.clear();
         if let Err(e) = outcome {
@@ -1006,7 +1006,7 @@ impl OcrVerify {
 
     /// Drop a re-read in flight: its key leaves the queue, so whatever the job makes of it is
     /// never applied and the page's words stay as they were.
-    pub fn cancel_reread(&mut self, app: &mut PdfCraftApp) {
+    pub fn cancel_reread(&mut self, app: &mut PDFgearApp) {
         let Some(reread) = self.reread.take() else { return };
         let key = VerifyJob::Reread(reread.ticket);
         let _ = app.verify_jobs.reprioritize(|k, p| (*k != key).then_some(p));
@@ -1017,7 +1017,7 @@ impl OcrVerify {
     /// words inside the drawn rectangle. A result that is not the re-read in flight (an earlier
     /// ticket) is dropped, and so is a refusal — a document changed since the review began no
     /// longer matches the page the words were read from.
-    pub(crate) fn land_reread(&mut self, app: &mut PdfCraftApp, ticket: u64, result: Result<Vec<PlacedWord>, String>) {
+    pub(crate) fn land_reread(&mut self, app: &mut PDFgearApp, ticket: u64, result: Result<Vec<PlacedWord>, String>) {
         let Some(reread) = &self.reread else { return };
         if reread.ticket != ticket {
             return;
@@ -1149,7 +1149,7 @@ impl OcrVerify {
         self.message = why.to_string();
     }
 
-    pub(crate) fn start_run(&mut self, app: &mut PdfCraftApp) {
+    pub(crate) fn start_run(&mut self, app: &mut PDFgearApp) {
         let Some((_, id)) = app.active_ids() else { return };
         if !self.can_run() || self.phase == Phase::Running {
             return;
@@ -1214,7 +1214,7 @@ impl OcrVerify {
     /// Take what the queue finished, once per frame: a result lands only when its ticket is the
     /// current one. A lane the host dropped is handed back (`resume`) while something is out,
     /// and the web build, which has no lanes, runs one job a frame here.
-    pub(crate) fn poll(&mut self, app: &mut PdfCraftApp) {
+    pub(crate) fn poll(&mut self, app: &mut PDFgearApp) {
         #[cfg(target_arch = "wasm32")]
         app.verify_jobs.run_inline(1);
         while let Some(done) = app.verify_jobs.try_recv() {
@@ -1260,7 +1260,7 @@ impl OcrVerify {
 
 /// Run `f` with the screen's state moved out of the app (a step that needs both the state and
 /// the rest of the app would otherwise borrow it twice). The state is put back afterwards.
-pub(crate) fn with_state(app: &mut PdfCraftApp, f: impl FnOnce(&mut OcrVerify, &mut PdfCraftApp)) {
+pub(crate) fn with_state(app: &mut PDFgearApp, f: impl FnOnce(&mut OcrVerify, &mut PDFgearApp)) {
     let mut v = std::mem::take(&mut app.ocr_verify);
     f(&mut v, app);
     app.ocr_verify = v;
@@ -1268,7 +1268,7 @@ pub(crate) fn with_state(app: &mut PdfCraftApp, f: impl FnOnce(&mut OcrVerify, &
 
 /// Apply what the frame's controls asked for. The guards live in the [`OcrVerify`] methods:
 /// outside ReviewReady, Accept/Reject/Re-OCR and edits are ignored, not acted on.
-fn apply(app: &mut PdfCraftApp, ctx: &egui::Context, n: Intents) {
+fn apply(app: &mut PDFgearApp, ctx: &egui::Context, n: Intents) {
     with_state(app, |v, app| {
         if n.exit {
             v.open = false;
@@ -1368,7 +1368,7 @@ fn apply(app: &mut PdfCraftApp, ctx: &egui::Context, n: Intents) {
 /// Accept: searchable mode applies the review to the open document as one undoable step;
 /// editable mode asks where to write the new `<name>_ocr.pdf`. Stale sessions and empty
 /// reviews are typed failures the user sees (the edits are kept).
-fn do_accept(v: &mut OcrVerify, app: &mut PdfCraftApp, ctx: &egui::Context) {
+fn do_accept(v: &mut OcrVerify, app: &mut PDFgearApp, ctx: &egui::Context) {
     let doc = v.doc;
     match app.ocr_draft.output_mode {
         OutputMode::Searchable => match v.accept(&mut app.session) {
@@ -1393,7 +1393,7 @@ fn do_accept(v: &mut OcrVerify, app: &mut PdfCraftApp, ctx: &egui::Context) {
 /// cancelled dialog keeps the review. The write is the [`Phase::Saving`] state: it ends the
 /// review when the file lands, and returns to ReviewReady when it does not, so a failed or
 /// cancelled save can simply be tried again.
-fn save_editable(app: &mut PdfCraftApp, bytes: Arc<Vec<u8>>, name: String, doc: Option<DocId>) {
+fn save_editable(app: &mut PDFgearApp, bytes: Arc<Vec<u8>>, name: String, doc: Option<DocId>) {
     let source = doc.and_then(|id| app.session.get(id)).and_then(|d| d.path.clone());
     // The chosen file is the open source when both resolve to the same path (a new file does
     // not exist yet, so fall back to its folder and name).
@@ -1446,9 +1446,9 @@ fn save_editable(app: &mut PdfCraftApp, bytes: Arc<Vec<u8>>, name: String, doc: 
 /// review is done), back to ReviewReady when it fails — the reviewer sees the error and can
 /// accept again without re-reading the document. Desktop only: the web build downloads instead.
 #[cfg(not(target_arch = "wasm32"))]
-fn write_editable(app: &mut PdfCraftApp, target: &std::path::Path, bytes: Arc<Vec<u8>>) {
+fn write_editable(app: &mut PDFgearApp, target: &std::path::Path, bytes: Arc<Vec<u8>>) {
     with_state(app, |v, _| v.phase = Phase::Saving);
-    // PLAN: assumed `PdfCraftApp::host: Arc<Host>` (pdf-hub-w1).
+    // PLAN: assumed `PDFgearApp::host: Arc<Host>` (pdf-hub-w1).
     match app.host.files().write(target, &bytes, craft::host::WriteIntent::SaveAs) {
         Ok(_) => {
             with_state(app, |v, _| v.finish());
@@ -1462,7 +1462,7 @@ fn write_editable(app: &mut PdfCraftApp, target: &std::path::Path, bytes: Arc<Ve
 }
 
 /// Pull the document's changed appearance into its view after an apply.
-fn refresh_view(app: &mut PdfCraftApp, ctx: &egui::Context, doc: DocId) {
+fn refresh_view(app: &mut PDFgearApp, ctx: &egui::Context, doc: DocId) {
     if let Some(info) = app.session.get(doc).map(|d| d.info.clone())
         && let Some(view) = app.views.iter_mut().find(|view| view.id == doc)
     {
@@ -1726,9 +1726,9 @@ mod tests {
 
     /// A blank two-page-shaped review inside a real app (the document open), one word list per
     /// page, against a real job's guard.
-    fn app_review(words: Vec<Vec<PlacedWord>>) -> (PdfCraftApp, DocId) {
+    fn app_review(words: Vec<Vec<PlacedWord>>) -> (PDFgearApp, DocId) {
         let blank = Session::new().create_blank(612.0, 792.0, words.len()).expect("fixture").to_vec();
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         app.open_bytes(&egui::Context::default(), "blank.pdf", None, blank).expect("fixture");
         let id = app.active_ids().expect("open").1;
         let job = app.session.ocr_job(id, &[], OcrSettings::default()).expect("fixture");
@@ -1742,13 +1742,13 @@ mod tests {
     }
 
     /// Runs what the app's queue holds, here, and lands the results as a frame's poll would.
-    fn run_jobs(app: &mut PdfCraftApp) {
+    fn run_jobs(app: &mut PDFgearApp) {
         assert!(app.verify_jobs.finish(std::time::Duration::from_secs(60)), "the queue ran dry");
         with_state(app, OcrVerify::poll);
     }
 
     /// What the app said to the user, from the notices it posted.
-    fn said(app: &mut PdfCraftApp) -> String {
+    fn said(app: &mut PDFgearApp) -> String {
         crate::notices::texts(app, &egui::Context::default()).join("\n")
     }
 
@@ -1970,7 +1970,7 @@ mod tests {
     fn editable_save_lands_and_a_failed_or_cancelled_one_keeps_the_review() {
         let files = Arc::new(craft::host::ScriptedFiles::new());
         let host = craft::host::Host::builder(crate::APP_INFO).files(files.clone()).build();
-        let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+        let mut app = PDFgearApp::for_unit_tests_on(Arc::new(host));
         let text = app.session.create_from_text("t", "Recognize these scanned words").expect("fixture");
         // The source is a file on disk, which the destination is compared with.
         let dir = std::env::temp_dir().join(format!("pdfcraft-ocr-source-{}", std::process::id()));
@@ -2259,7 +2259,7 @@ mod tests {
     /// is rejected the document closes.
     #[test]
     fn closing_the_reviewed_document_brings_its_review_forward() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let bytes = Session::new().create_from_text("t", "Recognize these scanned words").expect("fixture").to_vec();
         for name in ["a.pdf", "b.pdf", "c.pdf"] {
             app.open_bytes(&egui::Context::default(), name, None, bytes.clone()).expect("fixture");
@@ -2290,8 +2290,8 @@ mod tests {
     }
 
     /// Three open documents with a review of the first one, a word of it corrected.
-    fn reviewing_the_first_of_three() -> (PdfCraftApp, DocId) {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn reviewing_the_first_of_three() -> (PDFgearApp, DocId) {
+        let mut app = PDFgearApp::for_unit_tests();
         let bytes = Session::new().create_from_text("t", "Recognize these scanned words").expect("fixture").to_vec();
         for name in ["a.pdf", "b.pdf", "c.pdf"] {
             app.open_bytes(&egui::Context::default(), name, None, bytes.clone()).expect("fixture");
@@ -2325,7 +2325,7 @@ mod tests {
         let sink = reports.clone();
         app.host_dirty = Some(Box::new(move |dirty| sink.lock().expect("not poisoned").push(dirty)));
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             app
         });
         h.run_steps(2);
@@ -2372,9 +2372,9 @@ mod tests {
     /// changes; once the review is rejected, the application quits.
     #[test]
     fn quitting_brings_an_open_review_forward() {
-        // PLAN: assumed `PdfCraftApp::close_requested(&mut self) -> CloseDecision` (pdf-shell-w15) and the shell's `CloseDecision` at this path.
+        // PLAN: assumed `PDFgearApp::close_requested(&mut self) -> CloseDecision` (pdf-shell-w15) and the shell's `CloseDecision` at this path.
         use craft::ui::shell::embed::CloseDecision;
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let bytes = Session::new().create_from_text("t", "Recognize these scanned words").expect("fixture").to_vec();
         for name in ["a.pdf", "b.pdf"] {
             app.open_bytes(&egui::Context::default(), name, None, bytes.clone()).expect("fixture");

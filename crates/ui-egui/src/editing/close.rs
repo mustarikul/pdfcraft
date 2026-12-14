@@ -4,16 +4,16 @@ use craft::ui::runtime::windows::{WindowAction, WindowHost};
 use craft::ui::shell::embed::CloseDecision;
 use pdfcraft_engine::DocId;
 
-use super::PdfCraftApp;
+use super::PDFgearApp;
 use super::SaveTarget;
 
-/// Closes the root window once the app allows it; the close reaches [`PdfCraftApp::close_requested`].
+/// Closes the root window once the app allows it; the close reaches [`PDFgearApp::close_requested`].
 fn close_root_window(ctx: &egui::Context) {
     let _ = WindowHost::of(ctx).act(egui::ViewportId::ROOT, WindowAction::Close);
     ctx.request_repaint();
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Close a tab, asking first if it has unsaved changes. A document under OCR review stays
     /// open until the review is accepted or rejected.
     pub fn request_close_tab(&mut self, ctx: &egui::Context, index: usize) {
@@ -383,16 +383,16 @@ mod tests {
     use craft::ui::dialog::UnsavedChangesDialog;
     use craft::ui::shell::embed::CloseDecision;
 
-    use crate::PdfCraftApp;
+    use crate::PDFgearApp;
 
-    fn app() -> PdfCraftApp {
-        let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+    fn app() -> PDFgearApp {
+        let info = AppInfo { id: "pdfcraft", name: "PDFgear", version: env!("CARGO_PKG_VERSION") };
         let host = Host::builder(info).jobs(Arc::new(ManualJobs::new())).files(Arc::new(ScriptedFiles::new())).build();
         let wake = craft::host::Wake::none();
         let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new());
         let (intake, _) = craft::platform::open::FileIntake::new(wake.clone());
         let watch = craft::platform::watch::FileWatch::new(wake.clone());
-        PdfCraftApp::with_host(Arc::new(host), crate::AppServices::new(wake, clipboard, None, None, intake, watch))
+        PDFgearApp::with_host(Arc::new(host), crate::AppServices::new(wake, clipboard, None, None, intake, watch))
     }
 
     /// The window's close is held, and the quit question asked, while a document has unsaved

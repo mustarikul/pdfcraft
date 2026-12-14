@@ -24,19 +24,19 @@ fn staging_dir(test: &str) -> PathBuf {
 
 /// The app on a host whose picks wait until the test answers them, in a window: the save flow
 /// takes a pick's answer on a pass, as it does for the user.
-fn shown_with_picks() -> (Harness<'static, crate::PdfCraftApp>, Arc<ScriptedFiles>, Arc<ManualJobs>) {
+fn shown_with_picks() -> (Harness<'static, crate::PDFgearApp>, Arc<ScriptedFiles>, Arc<ManualJobs>) {
     let files = Arc::new(ScriptedFiles::held());
     let jobs = Arc::new(ManualJobs::new());
-    let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+    let info = AppInfo { id: "pdfcraft", name: "PDFgear", version: env!("CARGO_PKG_VERSION") };
     let host = Host::builder(info).jobs(jobs.clone()).files(files.clone()).build();
     let (intake, _) = craft::platform::open::FileIntake::new(Wake::none());
     let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
     let watch = craft::platform::watch::FileWatch::new(Wake::none()).inline();
     let services = crate::AppServices::new(Wake::none(), clipboard, None, None, intake, watch);
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-        crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+        crate::PDFgearApp::install_runtime(&cc.egui_ctx);
         {
-            let mut app = crate::PdfCraftApp::with_host(Arc::new(host), services);
+            let mut app = crate::PDFgearApp::with_host(Arc::new(host), services);
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app
         }
@@ -47,7 +47,7 @@ fn shown_with_picks() -> (Harness<'static, crate::PdfCraftApp>, Arc<ScriptedFile
 
 /// Answers the open Save picker with `path`, and lets the app take the answer on later passes and run the
 /// jobs it starts for the write.
-fn answer_save(h: &mut Harness<'static, crate::PdfCraftApp>, files: &ScriptedFiles, jobs: &ManualJobs, path: &Path) {
+fn answer_save(h: &mut Harness<'static, crate::PDFgearApp>, files: &ScriptedFiles, jobs: &ManualJobs, path: &Path) {
     assert!(files.answer(Picked::Paths(vec![path.to_path_buf()])).is_some(), "a Save picker was open");
     for _ in 0..6 {
         jobs.run_all();
@@ -81,7 +81,7 @@ fn page_pdf(page: &str) -> Vec<u8> {
 #[test]
 fn host_save_delivers_pathless_document_and_preserves_failures() {
     use std::sync::Mutex;
-    let mut app = crate::PdfCraftApp::for_unit_tests();
+    let mut app = crate::PDFgearApp::for_unit_tests();
     let ctx = egui::Context::default();
     app.open_bytes(&ctx, "sample.pdf", None, one_page_pdf()).unwrap();
     let id = app.views[0].id;
@@ -132,7 +132,7 @@ fn no_changes_pdf() -> Vec<u8> {
 /// behind once the add was refused.
 #[test]
 fn a_refused_text_box_is_put_back_whole() {
-    let mut app = crate::PdfCraftApp::for_unit_tests();
+    let mut app = crate::PDFgearApp::for_unit_tests();
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "a.pdf", None, no_changes_pdf()).unwrap();
     let style = crate::content_ui::default_style();
@@ -146,7 +146,7 @@ fn a_refused_text_box_is_put_back_whole() {
 #[test]
 fn refused_greek_in_a_winansi_times_resource_stays_editable_and_can_be_retried() {
     let ctx = egui::Context::default();
-    let mut app = crate::PdfCraftApp::for_unit_tests();
+    let mut app = crate::PDFgearApp::for_unit_tests();
     app.set_option(&ctx, "language", "en").unwrap();
     let pdf = page_pdf(
         "<< /Type /Page /Parent 2 0 R /Resources << /Font << /R8 << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >> >> >> >>",
@@ -250,7 +250,7 @@ fn moving_pages_cancels_an_in_progress_drawing() {
     let tool = std::mem::take(&mut *rig.tool_mut());
     assert_eq!(tool.drawing().len(), 2, "the drawing is under way");
 
-    let mut app = crate::PdfCraftApp::for_unit_tests();
+    let mut app = crate::PDFgearApp::for_unit_tests();
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "a.pdf", None, pdf).unwrap();
     app.views[0].session.comments.tool = tool;
@@ -295,7 +295,7 @@ fn save_asks_where_to_keep_an_email_attachment_and_leaves_the_temporary_copy_alo
 fn recolouring_print_ink_text_in_its_box_drops_the_ink_without_an_empty_step() {
     // 100 K text, open in its box.
     let open = || {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PDFgearApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "a.pdf", None, one_page_pdf()).unwrap();
         let mut text = pdfcraft_engine::AddedText { rect: [20.0, 200.0, 180.0, 220.0], text: "Proof".into(), ..Default::default() };
@@ -308,18 +308,18 @@ fn recolouring_print_ink_text_in_its_box_drops_the_ink_without_an_empty_step() {
         app.views[0].session.content.draft = Some(draft);
         app
     };
-    fn item(app: &crate::PdfCraftApp) -> pdfcraft_engine::AddedText {
+    fn item(app: &crate::PDFgearApp) -> pdfcraft_engine::AddedText {
         match &app.session.get(app.views[0].id).unwrap().added()[0].content {
             pdfcraft_engine::AddedContent::Text(t) => t.clone(),
             other => panic!("{other:?}"),
         }
     }
     // The box's style with another colour, set as the Format panel hands it over.
-    let recolour = |app: &mut crate::PdfCraftApp, color: [f64; 3]| {
+    let recolour = |app: &mut crate::PDFgearApp, color: [f64; 3]| {
         let style = app.views[0].session.content.draft.as_ref().map(|d| d.style.clone()).unwrap();
         app.restyle_draft(&egui::Context::default(), 0, pdfcraft_engine::AddedText { color, ..style });
     };
-    let finish = |app: &mut crate::PdfCraftApp| {
+    let finish = |app: &mut crate::PDFgearApp| {
         let added = app.session.get(app.views[0].id).unwrap().added().to_vec();
         app.views[0].session.content.finish_draft(&added)
     };

@@ -13,22 +13,22 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_engine::print::spool;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-// PLAN: assumed `Host::builder(AppInfo).jobs(..).files(..).build()`, `PdfCraftApp::with_host(Arc<Host>, AppServices)`,
+// PLAN: assumed `Host::builder(AppInfo).jobs(..).files(..).build()`, `PDFgearApp::with_host(Arc<Host>, AppServices)`,
 // `AppServices::new(wake, intake, watch)` (q171, q184, q187), `FileIntake::new(Wake)`, `FileWatch::inline()`, the dialog's
 // listed `notes` (the note rows' keys) and `sheet`/`sheets` (the pager), `ScriptedFiles::failing_writes(path)` (F-4),
-// `PdfCraftApp::{apply_settings, settings_snapshot}` over `pdfcraft_ui_egui::settings`
+// `PDFgearApp::{apply_settings, settings_snapshot}` over `pdfcraft_ui_egui::settings`
 // (`import_json(&str) -> (Settings, _)`, `Settings: Serialize`, `Settings::print.{paper, paper_overridden}`),
-// `PdfCraftApp::dialogs` public, and `read_options_in_background` callable from tests (S-3). w4 note 12
+// `PDFgearApp::dialogs` public, and `read_options_in_background` callable from tests (S-3). w4 note 12
 // names the `range` field and the action ids; the `printer` and `paper` field keys are assumed.
 
 /// The app on a host the test drives: the harness, the jobs it runs by hand and the scripted files.
 pub(crate) struct Rig {
-    h: Harness<'static, PdfCraftApp>,
+    h: Harness<'static, PDFgearApp>,
     /// The host's jobs: nothing runs until the test runs it.
     pub(crate) jobs: Arc<ManualJobs>,
     /// The host's files: Save picks are answered from the script.
@@ -36,7 +36,7 @@ pub(crate) struct Rig {
 }
 
 impl std::ops::Deref for Rig {
-    type Target = Harness<'static, PdfCraftApp>;
+    type Target = Harness<'static, PDFgearApp>;
     fn deref(&self) -> &Self::Target {
         &self.h
     }
@@ -49,14 +49,14 @@ impl std::ops::DerefMut for Rig {
 }
 
 /// An app on a scripted host, prepared by `setup`.
-pub(crate) fn rig_on(files: ScriptedFiles, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Rig {
+pub(crate) fn rig_on(files: ScriptedFiles, setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Rig {
     rig_on_desktop(files, Arc::new(craft::window::system::NoWindows), setup)
 }
 
 fn rig_on_desktop(
     files: ScriptedFiles,
     windows: Arc<dyn craft::window::system::WindowSystem>,
-    setup: impl FnOnce(&mut PdfCraftApp) + 'static,
+    setup: impl FnOnce(&mut PDFgearApp) + 'static,
 ) -> Rig {
     let jobs = Arc::new(ManualJobs::new());
     let files = Arc::new(files);
@@ -75,12 +75,12 @@ fn rig_on_desktop(
 }
 
 /// Restores saved settings given as JSON, as a start of the app reads them.
-pub(crate) fn restore(app: &mut PdfCraftApp, json: &str) {
+pub(crate) fn restore(app: &mut PDFgearApp, json: &str) {
     app.apply_settings(&pdfcraft_ui_egui::settings::import_json(json).0);
 }
 
 /// The settings the app would save now, as JSON.
-fn saved_json(app: &PdfCraftApp) -> String {
+fn saved_json(app: &PDFgearApp) -> String {
     serde_json::to_string(&app.settings_snapshot()).unwrap()
 }
 
@@ -103,7 +103,7 @@ pub(crate) fn harness_with_settings(settings: Option<String>) -> Rig {
 }
 
 /// The app started again on the preferences `saved` left, as the settings store hands them back, with the form open.
-fn harness_restarted(saved: pdfcraft_ui_egui::settings::PdfCraftSettings) -> Rig {
+fn harness_restarted(saved: pdfcraft_ui_egui::settings::PDFgearSettings) -> Rig {
     rig_on(saves(1), move |app| {
         app.apply_settings(&saved);
         app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
@@ -1733,7 +1733,7 @@ fn too_much_creep_for_a_thick_booklet_is_explained_in_the_preview() {
 }
 
 /// An app restored from `saved` settings (if any), with a form open and its Print dialog shown.
-fn print_opened_with(saved: Option<&str>) -> PdfCraftApp {
+fn print_opened_with(saved: Option<&str>) -> PDFgearApp {
     let mut app = crate::control::new_app();
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     if let Some(saved) = saved {

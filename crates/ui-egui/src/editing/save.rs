@@ -12,7 +12,7 @@ use craft::host::{PickId, PickRequest, Picked};
 use craft::ui::dialog::{DialogId, PromptChoice, StandardPrompt};
 use pdfcraft_engine::DocId;
 
-use super::PdfCraftApp;
+use super::PDFgearApp;
 #[cfg(not(target_arch = "wasm32"))]
 use super::SaveTarget;
 
@@ -39,7 +39,7 @@ struct BrowserSave {
 }
 
 /// What runs once a save has ended one way or the other, given the context of the pass it ends on.
-type SaveThen = Box<dyn FnOnce(&mut PdfCraftApp, &egui::Context)>;
+type SaveThen = Box<dyn FnOnce(&mut PDFgearApp, &egui::Context)>;
 
 /// A save held back by [`Dialog::LockSignatures`](crate::Dialog::LockSignatures) (#2149).
 pub struct PendingLock {
@@ -68,7 +68,7 @@ pub struct PendingSave {
     // The web asks nothing between the name and the write: its bytes go with the picker.
     #[cfg(not(target_arch = "wasm32"))]
     redactions: (bool, bool),
-    /// The changed-on-disk question on screen, answered in [`PdfCraftApp::save_flow_pass`].
+    /// The changed-on-disk question on screen, answered in [`PDFgearApp::save_flow_pass`].
     #[cfg(not(target_arch = "wasm32"))]
     prompt: Option<DialogId>,
     /// The browser's save picker, on the web.
@@ -85,7 +85,7 @@ impl PendingSave {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Save the active document. Returns `true` if it was written.
     pub fn save_active(&mut self, ctx: &egui::Context, target: SaveTarget) -> bool {
         match self.active {

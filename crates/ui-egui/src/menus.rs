@@ -1,4 +1,4 @@
-//! The menus: one definition ([`PdfCraftApp::menu_bar`]) for the native macOS menu bar and the
+//! The menus: one definition ([`PDFgearApp::menu_bar`]) for the native macOS menu bar and the
 //! in-window bar on Windows, Linux and the web, laid out for each platform by craft-menu.
 //!
 //! Items run registry commands (`pdfcraft_engine::commands`) by id, with the registry's label and
@@ -13,12 +13,12 @@ use craft::ui::runtime::commands::{FireSource, fire, resolve};
 use pdfcraft_engine::catalog::{Availability, TOOL_GROUPS};
 use pdfcraft_engine::commands::{self, Shortcut};
 
-use crate::{PdfCraftApp, RightPanel};
+use crate::{PDFgearApp, RightPanel};
 
 pub(super) mod tab_context;
 
 /// The app's name in the menus the layouts write (About, Hide, Quit).
-pub(crate) const APP_NAME: &str = "PdfCraft";
+pub(crate) const APP_NAME: &str = "PDFgear";
 
 /// Menu-only commands. The registry's commands keep their own ids.
 pub(crate) const CUT: &str = "edit.cut";
@@ -307,7 +307,7 @@ pub(crate) fn shell_target(ctx: &egui::Context) -> Target {
 /// Whether a dialog, a prompt or the command palette holds the window: the gate over the menu bar's
 /// keys and the native menu. The command gate (`commands::catalog::command_input`) leaves the
 /// palette out, so the palette lists and runs the commands as the window under it has them.
-pub(crate) fn gated(app: &PdfCraftApp) -> bool {
+pub(crate) fn gated(app: &PDFgearApp) -> bool {
     app.modal_open() || app.palette_open
 }
 
@@ -318,7 +318,7 @@ pub(crate) fn text_editing(ctx: &egui::Context) -> bool {
     craft::ui::runtime::windows::WindowHost::of(ctx).typing()
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// The app's menus for this frame, before the platform layout: every item's label, shortcut,
     /// enabled and checked state follow the item's command (`commands::catalog::command_input`). A
     /// modal dialog doesn't grey anything here; the command gate there does.
@@ -551,7 +551,7 @@ impl PdfCraftApp {
 
 /// The native menu's per-frame turn: its gate, its clicks fired as commands, then its bar brought in
 /// step with the app, last, after this frame's changes.
-pub(crate) fn frame(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn frame(app: &mut PDFgearApp, ctx: &egui::Context) {
     if app.native_menu.is_none() {
         return;
     }
@@ -596,8 +596,8 @@ mod tests {
 
     const PDF: &[u8] = include_bytes!("../tests/data/form.pdf");
 
-    fn app(docs: &[&str]) -> (PdfCraftApp, egui::Context) {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app(docs: &[&str]) -> (PDFgearApp, egui::Context) {
+        let mut app = PDFgearApp::for_unit_tests();
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         for name in docs {
             app.open_bytes(&egui::Context::default(), name, None, PDF.to_vec()).unwrap();
@@ -605,7 +605,7 @@ mod tests {
         (app, egui::Context::default())
     }
 
-    fn linux(app: &PdfCraftApp, ctx: &egui::Context) -> MenuBar {
+    fn linux(app: &PDFgearApp, ctx: &egui::Context) -> MenuBar {
         craft::menu::layout(&app.menu_bar(ctx), Target::Linux, &layout_options()).bar
     }
 

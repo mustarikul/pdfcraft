@@ -8,7 +8,7 @@ use craft::host::{ManualJobs, Picked, ScriptedFiles};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 fn png() -> Vec<u8> {
     let img = craft_image_codecs::Image::from_u8(8, 4, craft_image_codecs::ChannelLayout::Rgb, vec![120u8; 8 * 4 * 3]).unwrap();
@@ -20,8 +20,8 @@ fn scripted(
     files: Arc<ScriptedFiles>,
     jobs: Arc<ManualJobs>,
     size: egui::Vec2,
-    setup: impl FnOnce(&mut PdfCraftApp) + 'static,
-) -> Harness<'static, PdfCraftApp> {
+    setup: impl FnOnce(&mut PDFgearApp) + 'static,
+) -> Harness<'static, PDFgearApp> {
     let host = crate::support::host_with(jobs, files);
     Harness::builder().with_size(size).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -101,7 +101,7 @@ fn opening_images_and_text_converts_them_to_new_pdfs() {
 }
 
 /// Open `name` and run Reduce File Size on it, saving to a place the script answers with.
-fn reduce(name: &'static str, bytes: Vec<u8>) -> (Harness<'static, PdfCraftApp>, Arc<ScriptedFiles>, PathBuf) {
+fn reduce(name: &'static str, bytes: Vec<u8>) -> (Harness<'static, PDFgearApp>, Arc<ScriptedFiles>, PathBuf) {
     let out = PathBuf::from("/reduced/reduced.pdf");
     let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![out.clone()])]));
     let jobs = Arc::new(ManualJobs::new());
@@ -234,7 +234,7 @@ fn the_pdf_optimizer_dialog_picks_a_preset() {
     assert!(!h.get_by_label("Compress document structure (object streams)").accesskit_node().is_disabled());
 }
 
-fn mixed_files(app: &PdfCraftApp) -> Vec<(String, Vec<u8>)> {
+fn mixed_files(app: &PDFgearApp) -> Vec<(String, Vec<u8>)> {
     let pdf = app.session.create_from_text("a", "from a pdf").unwrap();
     vec![
         ("notes.txt".into(), b"from text".to_vec()),
@@ -335,7 +335,7 @@ fn multiple_files_that_cannot_be_converted_open_nothing() {
     h.state_mut().use_files(&ctx_h, pdfcraft_ui_egui::FilePurpose::CreateMultiple, vec![("report.docx".into(), b"PK\x03\x04".to_vec())]);
     h.run_steps(3);
     assert!(h.state().views.is_empty());
-    // PLAN: assumed `support::shown_notice(&Harness<PdfCraftApp>) -> Option<String>` (pdf-chrome-w9)
+    // PLAN: assumed `support::shown_notice(&Harness<PDFgearApp>) -> Option<String>` (pdf-chrome-w9)
     assert!(crate::support::shown_notice(&h).is_some(), "the user is told");
 }
 

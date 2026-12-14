@@ -1,6 +1,6 @@
-use super::{DocId, LeftPanel, Mode, PdfCraftApp, QuickTool, RightPanel, edit_text_ui};
+use super::{DocId, LeftPanel, Mode, PDFgearApp, QuickTool, RightPanel, edit_text_ui};
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Run a catalogue command. Commands that aren't implemented yet say which milestone ships them.
     pub fn run_command(&mut self, ctx: &egui::Context, command: &str) {
         if let Some(spec) = pdfcraft_engine::commands::command(command) {

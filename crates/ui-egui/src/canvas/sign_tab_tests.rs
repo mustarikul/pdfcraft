@@ -208,7 +208,7 @@ trailer << /Root 1 0 R >>
 %%EOF";
 
 /// Where the named field's first widget is on screen.
-fn field_on_screen(h: &egui_kittest::Harness<'static, PdfCraftApp>, name: &str) -> Rect {
+fn field_on_screen(h: &egui_kittest::Harness<'static, PDFgearApp>, name: &str) -> Rect {
     let app = h.state();
     let view = &app.views[0];
     let doc = app.session.get(view.id).expect("open");
@@ -228,11 +228,11 @@ trailer << /Root 1 0 R >>
 %%EOF";
 
 /// The real shell with `bytes` open, the side panes closed, after the first frames.
-fn shell(ctx: &egui::Context, bytes: &'static [u8]) -> egui_kittest::Harness<'static, PdfCraftApp> {
+fn shell(ctx: &egui::Context, bytes: &'static [u8]) -> egui_kittest::Harness<'static, PDFgearApp> {
     let mut h = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0)).build_eframe(move |cc| {
-        crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+        crate::PDFgearApp::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PDFgearApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app.open_bytes(ctx, "sign-fields.pdf", None, bytes.to_vec()).unwrap();
             app.set_option(&cc.egui_ctx, "left", "closed").unwrap();
@@ -247,13 +247,13 @@ fn shell(ctx: &egui::Context, bytes: &'static [u8]) -> egui_kittest::Harness<'st
 /// Where the sign tab of the named field is on screen: the chip in the corner of the part of its
 /// widget on the first page, which is where a click on it signs. A label's width only widens the
 /// chip to the right, so the icon chip (no label) is the part of the tab that is there at every width.
-fn tab_on_screen(h: &egui_kittest::Harness<'static, PdfCraftApp>, name: &str) -> Rect {
+fn tab_on_screen(h: &egui_kittest::Harness<'static, PDFgearApp>, name: &str) -> Rect {
     let page = h.state().views[0].page_xform(0).expect("page 0 is on screen").rect;
     sign_tab_on_page(field_on_screen(h, name), page, 0.0).expect("the field has room for a tab").rect
 }
 
 /// Clicks at `at` and lets the shell answer.
-fn click_at(h: &mut egui_kittest::Harness<'static, PdfCraftApp>, at: Pos2) {
+fn click_at(h: &mut egui_kittest::Harness<'static, PDFgearApp>, at: Pos2) {
     h.drag_at(at);
     h.run_steps(1);
     h.drop_at(at);

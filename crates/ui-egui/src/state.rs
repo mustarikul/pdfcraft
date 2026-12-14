@@ -336,7 +336,7 @@ pub struct PendingRemoteLink {
     pub destination: pdfcraft_render::RemoteDestination,
 }
 
-/// What [`PdfCraftApp::open_path`] did: opened the file in a new tab, focused the tab already
+/// What [`PDFgearApp::open_path`] did: opened the file in a new tab, focused the tab already
 /// showing it, handed it to the background open worker, or failed. Failures tell the user
 /// through a notice; this is the programmatic contract for callers that must know (the control
 /// channel, tools that wait for a file) (#1620).

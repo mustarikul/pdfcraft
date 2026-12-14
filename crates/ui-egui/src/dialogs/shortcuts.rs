@@ -4,7 +4,7 @@
 use craft::keymap::{CommandDef, Keymap, Platform, Scopes};
 use craft::menu::shortcuts::{DialogState, FixedRow, Options, ShortcutsDialog};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::commands::{
     ACTUAL_SIZE, COPY, FIND_NEXT, FIND_PREV, FIRST_PAGE, FIT_WIDTH, LAST_PAGE, PAGE_LEVEL, PAGE_NEXT, PAGE_PREV, ROTATE_CCW, ROTATE_CW, SELECT_ALL,
     ZOOM_IN, ZOOM_OUT,
@@ -79,7 +79,7 @@ fn fixed_rows(ctx: &egui::Context) -> Vec<FixedRow> {
     .collect()
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens the shortcuts window (Help ▸ Keyboard shortcuts, `help.shortcuts`). `ctx` words the fixed rows' keys.
     // PLAN: the sheet gives `open_shortcuts()`; the fixed rows' key names need the context, so callers pass it (pdf-hub-w3, pdf-chrome-w10)
     pub(crate) fn open_shortcuts(&mut self, ctx: &egui::Context) {

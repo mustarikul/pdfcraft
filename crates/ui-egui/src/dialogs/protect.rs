@@ -21,7 +21,7 @@ use craft::ui::text::TextField;
 use egui::Ui;
 use pdfcraft_engine::{Algorithm, Changes, Edit, Printing, Protection};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// The dialog's state while it is open.
 #[derive(Clone, Debug, PartialEq)]
@@ -284,10 +284,10 @@ impl StackDialog for ProtectDialog {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens Protect Using Password with an empty draft.
     pub(crate) fn open_protect(&mut self) {
-        // PLAN: assumed `fn open<D: StackDialog>(app: &mut PdfCraftApp, dialog: D)` (pdf-hub-w2)
+        // PLAN: assumed `fn open<D: StackDialog>(app: &mut PDFgearApp, dialog: D)` (pdf-hub-w2)
         crate::dialogs::host::open(self, ProtectDialog::new());
     }
 
@@ -370,7 +370,7 @@ mod tests {
     }
 
     /// Types into the password field `label`: its input, not the field group or its label that share the name.
-    fn type_into(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
+    fn type_into(h: &mut Harness<'static, PDFgearApp>, label: &str, text: &str) {
         use egui::accesskit::Role;
         h.get_by(|n| n.label().as_deref() == Some(label) && matches!(n.role(), Role::PasswordInput | Role::TextInput)).click();
         h.run_steps(2);
@@ -378,7 +378,7 @@ mod tests {
         h.run_steps(2);
     }
 
-    fn open_and_fill(h: &mut Harness<'static, PdfCraftApp>, password: &str) {
+    fn open_and_fill(h: &mut Harness<'static, PDFgearApp>, password: &str) {
         h.state_mut().open_protect();
         h.run_steps(2);
         type_into(h, "Type Password", password);
@@ -386,7 +386,7 @@ mod tests {
         assert!(h.query_by(|n| n.label().as_deref() == Some("Apply") && !n.is_disabled()).is_some(), "matching passwords enable Apply");
     }
 
-    fn assert_fresh(h: &mut Harness<'static, PdfCraftApp>) {
+    fn assert_fresh(h: &mut Harness<'static, PDFgearApp>) {
         h.state_mut().open_protect();
         h.run_steps(2);
         assert!(
@@ -398,9 +398,9 @@ mod tests {
     #[test]
     fn closing_the_protect_dialog_clears_the_password_draft() {
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             {
-                let mut app = PdfCraftApp::for_unit_tests();
+                let mut app = PDFgearApp::for_unit_tests();
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app
             }

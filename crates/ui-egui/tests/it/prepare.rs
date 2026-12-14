@@ -11,22 +11,22 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable};
 use pdfcraft_ui_egui::field_table_ui::FieldTableDialog;
 use pdfcraft_ui_egui::prepare::FieldPropsDialog;
-use pdfcraft_ui_egui::{PdfCraftApp, QuickTool};
+use pdfcraft_ui_egui::{PDFgearApp, QuickTool};
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     harness_with("form.pdf", include_bytes!("../data/form.pdf").to_vec())
 }
 
-fn harness_with(name: &'static str, bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn harness_with(name: &'static str, bytes: Vec<u8>) -> Harness<'static, PDFgearApp> {
     harness_on(crate::control::new_app(), name, bytes)
 }
 
 /// The form fixture in an app whose pickers answer from `files`.
-fn harness_with_files(files: std::sync::Arc<craft::host::ScriptedFiles>) -> Harness<'static, PdfCraftApp> {
+fn harness_with_files(files: std::sync::Arc<craft::host::ScriptedFiles>) -> Harness<'static, PDFgearApp> {
     harness_on(crate::control::app_with_files(files), "form.pdf", include_bytes!("../data/form.pdf").to_vec())
 }
 
-fn harness_on(app: PdfCraftApp, name: &'static str, bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn harness_on(app: PDFgearApp, name: &'static str, bytes: Vec<u8>) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -43,13 +43,13 @@ fn harness_on(app: PdfCraftApp, name: &'static str, bytes: Vec<u8>) -> Harness<'
 }
 
 /// A point on page 1 at (x, y) points from its top-left.
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
+fn at(h: &Harness<'static, PDFgearApp>, x: f32, y: f32) -> Pos2 {
     let r = h.state().views[0].page_screen_rect(0).expect("on screen");
     let k = r.width() / 300.0;
     r.min + egui::vec2(x * k, y * k)
 }
 
-fn drag(h: &mut Harness<'static, PdfCraftApp>, a: Pos2, b: Pos2) {
+fn drag(h: &mut Harness<'static, PDFgearApp>, a: Pos2, b: Pos2) {
     h.hover_at(a);
     h.run_steps(1);
     h.drag_at(a);
@@ -62,50 +62,50 @@ fn drag(h: &mut Harness<'static, PdfCraftApp>, a: Pos2, b: Pos2) {
     h.run_steps(4);
 }
 
-fn names(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+fn names(h: &Harness<'static, PDFgearApp>) -> Vec<String> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().form.iter().map(|f| f.name.clone()).collect()
 }
 
-fn rect_of(h: &Harness<'static, PdfCraftApp>, name: &str) -> [f64; 4] {
+fn rect_of(h: &Harness<'static, PDFgearApp>, name: &str) -> [f64; 4] {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == name).unwrap().widgets[0].rect
 }
 
 /// Opens Field Properties of widget 0 of `name` through the control key, as a script or the Fields
 /// panel does.
-fn open_props(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+fn open_props(h: &mut Harness<'static, PDFgearApp>, name: &str) {
     h.set_option("dialog", &format!("field-properties:{name}")).unwrap();
     h.run_steps(2);
 }
 
 /// Whether Field Properties is open.
-fn props_open(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn props_open(h: &Harness<'static, PDFgearApp>) -> bool {
     h.state().dialogs.is_open::<FieldPropsDialog>()
 }
 
 /// The values Field Properties holds, as the dialog host reports them to automation.
-fn props(h: &Harness<'static, PdfCraftApp>) -> serde_json::Value {
+fn props(h: &Harness<'static, PDFgearApp>) -> serde_json::Value {
     h.state().dialogs.get::<FieldPropsDialog>().and_then(|d| d.json_fields()).expect("Field Properties is open")
 }
 
 /// Whether the text field table's window is open.
-fn table_open(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn table_open(h: &Harness<'static, PDFgearApp>) -> bool {
     h.state().dialogs.is_open::<FieldTableDialog>()
 }
 
 /// The values the text field table's window holds, as the dialog host reports them to automation.
-fn table(h: &Harness<'static, PdfCraftApp>) -> serde_json::Value {
+fn table(h: &Harness<'static, PDFgearApp>) -> serde_json::Value {
     h.state().dialogs.get::<FieldTableDialog>().and_then(|d| d.json_fields()).expect("the table's window is open")
 }
 
 /// What the text box `label` holds.
-fn text_of(h: &Harness<'static, PdfCraftApp>, label: &str) -> Option<String> {
+fn text_of(h: &Harness<'static, PDFgearApp>, label: &str) -> Option<String> {
     h.get_by_role_and_label(Role::TextInput, label).value()
 }
 
 /// Selects all of the text box `label` and types `text` over it.
-fn retype(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
+fn retype(h: &mut Harness<'static, PDFgearApp>, label: &str, text: &str) {
     h.get_by_role_and_label(Role::TextInput, label).click();
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -115,7 +115,7 @@ fn retype(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
 
 /// Opens the list `label` and picks `option`. The open list is the last thing in the tree, so an
 /// option that a row of the dialog also says is still the list's.
-fn pick(h: &mut Harness<'static, PdfCraftApp>, label: &str, option: &str) {
+fn pick(h: &mut Harness<'static, PDFgearApp>, label: &str, option: &str) {
     h.get_by_label(label).click();
     h.run_steps(2);
     h.get_all_by_label(option).last().expect("the list offers the option").click();
@@ -123,36 +123,36 @@ fn pick(h: &mut Harness<'static, PdfCraftApp>, label: &str, option: &str) {
 }
 
 /// Clicks the tab `label` of Field Properties.
-fn tab(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
+fn tab(h: &mut Harness<'static, PDFgearApp>, label: &str) {
     h.get_by_role_and_label(Role::Tab, label).click();
     h.run_steps(2);
 }
 
 /// The label of the document's next undo step.
-fn undo_label(h: &Harness<'static, PdfCraftApp>) -> Option<String> {
+fn undo_label(h: &Harness<'static, PDFgearApp>) -> Option<String> {
     h.state().session.get(h.state().views[0].id).unwrap().can_undo().map(str::to_owned)
 }
 
 /// What every notice card the main window shows says first, oldest first: a posted notice's text is
 /// its card's title.
-fn notices(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+fn notices(h: &Harness<'static, PDFgearApp>) -> Vec<String> {
     toast::cards(&h.ctx, &WindowKey::main()).iter().map(|card| card.toast.title.as_ref().unwrap_or(&card.toast.message).as_str().to_owned()).collect()
 }
 
 /// The row of the calculation order page for the field `name`, whatever its position and value: the row says the
 /// field's name and value, its number is the row's lead.
-fn order_row<'h>(h: &'h Harness<'static, PdfCraftApp>, name: &str) -> egui_kittest::Node<'h> {
+fn order_row<'h>(h: &'h Harness<'static, PDFgearApp>, name: &str) -> egui_kittest::Node<'h> {
     let pattern = format!("{name}: ");
     h.get_by(move |node| node.label().is_some_and(|label| label.starts_with(&pattern)))
 }
 
 /// Whether a card of the calculation order page says `text`, as its heading or one of its lines: a card
 /// with lines is named by its heading and lines together.
-fn card_says(h: &Harness<'static, PdfCraftApp>, text: &str) -> bool {
+fn card_says(h: &Harness<'static, PDFgearApp>, text: &str) -> bool {
     h.query_by_label_contains(text).is_some()
 }
 
-fn text_center_near(h: &Harness<'static, PdfCraftApp>, label: &str, expected: Pos2) -> Option<Pos2> {
+fn text_center_near(h: &Harness<'static, PDFgearApp>, label: &str, expected: Pos2) -> Option<Pos2> {
     h.output()
         .shapes
         .iter()
@@ -345,7 +345,7 @@ const REFUSAL: &str = "A script edited here can be at most 256 KiB long; that ch
 const MAX_EDITED_SCRIPT: usize = 256 * 1024;
 
 /// The harness in Prepare Form, with `city`'s calculation set to `js`, a script of its own.
-fn with_calculate_script(js: &str) -> Harness<'static, PdfCraftApp> {
+fn with_calculate_script(js: &str) -> Harness<'static, PDFgearApp> {
     let mut h = harness();
     set_calculate_script(&mut h, js);
     h.execute("form.prepare");
@@ -354,7 +354,7 @@ fn with_calculate_script(js: &str) -> Harness<'static, PdfCraftApp> {
 }
 
 /// Sets `city`'s calculate script, as form_set_script does.
-fn set_calculate_script(h: &mut Harness<'static, PdfCraftApp>, js: &str) {
+fn set_calculate_script(h: &mut Harness<'static, PDFgearApp>, js: &str) {
     let edit = pdfcraft_engine::Edit::SetFieldScript { name: "city".into(), event: "calculate".into(), script: Some(js.into()) };
     let ctx_h = h.ctx.clone();
     assert!(h.state_mut().apply_edit(&ctx_h, edit));
@@ -362,31 +362,31 @@ fn set_calculate_script(h: &mut Harness<'static, PdfCraftApp>, js: &str) {
 }
 
 /// Opens Field Properties of `name` on the Calculate tab.
-fn open_calculate(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+fn open_calculate(h: &mut Harness<'static, PDFgearApp>, name: &str) {
     open_props(h, name);
     tab(h, "Calculate");
 }
 
 /// Clicks the dialog button `label` (OK or Cancel).
-fn press(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
+fn press(h: &mut Harness<'static, PDFgearApp>, label: &str) {
     h.get_by_label(label).click();
     h.run_steps(3);
 }
 
 /// Clicks the Calculate tab's radio `label`.
-fn choose(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
+fn choose(h: &mut Harness<'static, PDFgearApp>, label: &str) {
     h.get_by_role_and_label(Role::RadioButton, label).click();
     h.run_steps(2);
 }
 
 /// Whether the Calculate tab's radio `label` is selected.
-fn chosen(h: &Harness<'static, PdfCraftApp>, label: &str) -> bool {
+fn chosen(h: &Harness<'static, PDFgearApp>, label: &str) -> bool {
     use egui_kittest::kittest::NodeT;
     h.get_by_role_and_label(Role::RadioButton, label).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
 
 /// `city`'s calculation as the document has it: the recognised one and the script of its own.
-fn city_calculation(h: &Harness<'static, PdfCraftApp>) -> (pdfcraft_engine::form_scripts::Calculate, Option<String>) {
+fn city_calculation(h: &Harness<'static, PDFgearApp>) -> (pdfcraft_engine::form_scripts::Calculate, Option<String>) {
     let s = h.state();
     let f = s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == "city").unwrap().clone();
     (f.actions.calculate, f.actions.scripts.calculate)
@@ -398,23 +398,23 @@ const NOTATION: &str = "Simplified field notation:";
 const ACTION_SCRIPT: &str = "Script:";
 
 /// What each multi-line box labelled `label` holds.
-fn boxes(h: &Harness<'static, PdfCraftApp>, label: &str) -> Vec<String> {
+fn boxes(h: &Harness<'static, PDFgearApp>, label: &str) -> Vec<String> {
     h.query_all_by_role_and_label(Role::MultilineTextInput, label).filter_map(|n| n.value()).collect()
 }
 
 /// What each custom calculation script box on the tab holds.
-fn script_boxes(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+fn script_boxes(h: &Harness<'static, PDFgearApp>) -> Vec<String> {
     boxes(h, CUSTOM)
 }
 
 /// The script box's description: what a screen reader says about it besides its text.
-fn script_box_description(h: &Harness<'static, PdfCraftApp>) -> Option<String> {
+fn script_box_description(h: &Harness<'static, PDFgearApp>) -> Option<String> {
     use egui_kittest::kittest::NodeT;
     h.get_by_role_and_label(Role::MultilineTextInput, CUSTOM).accesskit_node().description()
 }
 
 /// Selects everything in the multi-line box labelled `label` and types `text` over it.
-fn retype_box(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
+fn retype_box(h: &mut Harness<'static, PDFgearApp>, label: &str, text: &str) {
     h.get_by_role_and_label(Role::MultilineTextInput, label).click();
     h.run_steps(1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
@@ -423,12 +423,12 @@ fn retype_box(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
 }
 
 /// Selects everything in the custom calculation script box and types `text` over it.
-fn retype_script(h: &mut Harness<'static, PdfCraftApp>, text: &str) {
+fn retype_script(h: &mut Harness<'static, PDFgearApp>, text: &str) {
     retype_box(h, CUSTOM, text);
 }
 
 /// Pastes `text` into the script box where its cursor is.
-fn paste_script(h: &mut Harness<'static, PdfCraftApp>, text: &str) {
+fn paste_script(h: &mut Harness<'static, PDFgearApp>, text: &str) {
     h.get_by_role_and_label(Role::MultilineTextInput, CUSTOM).click();
     h.run_steps(1);
     h.event(egui::Event::Paste(text.into()));
@@ -500,7 +500,7 @@ fn an_edit_past_256_kib_is_refused_and_the_next_edit_is_taken() {
     let js = "event.value = 1;";
     let mut h = with_calculate_script(js);
     open_calculate(&mut h, "city");
-    let refused = |h: &Harness<'static, PdfCraftApp>| (h.query_by_label(REFUSAL).is_some(), script_box_description(h));
+    let refused = |h: &Harness<'static, PDFgearApp>| (h.query_by_label(REFUSAL).is_some(), script_box_description(h));
     assert_eq!(refused(&h), (false, None));
     // 100 Ki euro signs are 300 KiB: fewer characters than the limit, more bytes.
     for paste in ["x".repeat(300 * 1024), "€".repeat(100 * 1024)] {
@@ -581,7 +581,7 @@ fn renaming_a_field_says_how_many_calculations_now_use_the_new_name() {
     let mut h = harness();
     h.execute("form.prepare");
     h.run_steps(2);
-    let rename = |h: &mut Harness<'static, PdfCraftApp>, from: &str, to: &str| {
+    let rename = |h: &mut Harness<'static, PDFgearApp>, from: &str, to: &str| {
         open_props(h, from);
         retype(h, "Name:", to);
         h.get_by_label("OK").click();
@@ -592,7 +592,7 @@ fn renaming_a_field_says_how_many_calculations_now_use_the_new_name() {
     retype_box(&mut h, NOTATION, "name * 2");
     h.get_by_label("OK").click();
     h.run_steps(3);
-    let calculation = |h: &Harness<'static, PdfCraftApp>| {
+    let calculation = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == "city").unwrap().actions.calculate.clone()
     };
@@ -664,7 +664,7 @@ fn appearance_tab_keeps_auto_font_size() {
     h.run_steps(2);
     open_props(&mut h, "city");
     tab(&mut h, "Appearance");
-    let size = |h: &Harness<'static, PdfCraftApp>| props(h)["font_size"].as_f64().expect("a font size");
+    let size = |h: &Harness<'static, PDFgearApp>| props(h)["font_size"].as_f64().expect("a font size");
     if size(&h) == 0.0 {
         // Already Auto: turn it off so that choosing Auto is a change.
         h.get_by_label("Auto").click();
@@ -680,7 +680,7 @@ fn appearance_tab_keeps_auto_font_size() {
 fn position_tab_rotates_a_field() {
     let mut h = harness();
     open_props(&mut h, "city");
-    let widget = |h: &Harness<'static, PdfCraftApp>| {
+    let widget = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         let f = s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == "city").unwrap();
         f.widgets[0].clone()
@@ -831,7 +831,7 @@ fn choice_alignment(kind: pdfcraft_engine::NewField, label: &str, quadding: i64)
     );
     let ctx_h = h.ctx.clone();
     h.state_mut().apply_edit(&ctx_h, Edit::SetFieldValue { name: "aligned_choice".into(), value: FieldValue::Choice(vec!["Two".into()]) });
-    let field = |h: &Harness<'static, PdfCraftApp>| {
+    let field = |h: &Harness<'static, PDFgearApp>| {
         let app = h.state();
         app.session.get(app.views[0].id).unwrap().form.iter().find(|f| f.name == "aligned_choice").unwrap().clone()
     };
@@ -899,7 +899,7 @@ fn the_fields_panel_orders_tabs_manually() {
     h.execute("form.prepare");
     h.set_option("panel", "fields").unwrap();
     h.run_steps(3);
-    let order = |h: &Harness<'static, PdfCraftApp>| -> Vec<String> {
+    let order = |h: &Harness<'static, PDFgearApp>| -> Vec<String> {
         let s = h.state();
         let form = &s.session.get(s.views[0].id).unwrap().form;
         let mut v: Vec<(usize, String)> = form.iter().filter_map(|f| f.widgets.iter().map(|w| w.tab).min().map(|t| (t, f.name.clone()))).collect();
@@ -1059,8 +1059,8 @@ fn aligning_distributing_and_sizing_several_fields() {
         );
     }
     h.run_steps(2);
-    let form = |h: &Harness<'static, PdfCraftApp>| h.state().session.get(h.state().views[0].id).unwrap().form.as_ref().clone();
-    let rect = |h: &Harness<'static, PdfCraftApp>, n: &str| form(h).iter().find(|f| f.name == n).unwrap().widgets[0].rect;
+    let form = |h: &Harness<'static, PDFgearApp>| h.state().session.get(h.state().views[0].id).unwrap().form.as_ref().clone();
+    let rect = |h: &Harness<'static, PDFgearApp>, n: &str| form(h).iter().find(|f| f.name == n).unwrap().widgets[0].rect;
     let a = ("a".to_string(), 0);
     let others = vec![("b".to_string(), 0), ("c".to_string(), 0)];
     // Align tops with a.
@@ -1136,7 +1136,7 @@ fn preview_fills_the_form_and_locked_fields_keep_their_properties() {
     h.run_steps(1);
     h.get_by_label("OK").click();
     h.run_steps(3);
-    let locked = |h: &Harness<'static, PdfCraftApp>| {
+    let locked = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == "city").unwrap().locked()
     };
@@ -1178,7 +1178,7 @@ fn image_fields_take_a_picture_when_clicked() {
 
 /// Adds an action on the Actions tab: picks its trigger and kind, types its script or value, and
 /// presses Add.
-fn add_action(h: &mut Harness<'static, PdfCraftApp>, trigger: &str, kind: &str, text: &str) {
+fn add_action(h: &mut Harness<'static, PDFgearApp>, trigger: &str, kind: &str, text: &str) {
     pick(h, "Select Trigger:", trigger);
     pick(h, "Select Action:", kind);
     if kind == "Run a JavaScript" {
@@ -1223,11 +1223,11 @@ fn actions_tab_edits_the_script_of_an_existing_action() {
     h.execute("form.prepare");
     h.run_steps(2);
     let script = "if (event.value > 10) {\n  app.alert('Too many');\n}";
-    let actions = |h: &Harness<'static, PdfCraftApp>| {
+    let actions = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().field_actions("city")
     };
-    let open = |h: &mut Harness<'static, PdfCraftApp>| {
+    let open = |h: &mut Harness<'static, PDFgearApp>| {
         open_props(h, "city");
         tab(h, "Actions");
     };
@@ -1328,7 +1328,7 @@ fn a_radio_button_joining_a_group_by_name_stays_selected() {
     let mut h = harness_with("radios.pdf", two_radio_groups_fixture());
     h.execute("form.prepare");
     h.run_steps(2);
-    let rects = |h: &Harness<'static, PdfCraftApp>| {
+    let rects = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         let form = &s.session.get(s.views[0].id).unwrap().form;
         form.iter().flat_map(|f| f.widgets.iter().map(|w| w.rect)).collect::<Vec<_>>()
@@ -1363,7 +1363,7 @@ fn actions_tab_shows_a_chain_and_keeps_it_when_the_first_action_is_replaced() {
     let mut h = harness_with("chain.pdf", chained_action_fixture());
     h.execute("form.prepare");
     h.run_steps(2);
-    let open = |h: &mut Harness<'static, PdfCraftApp>| {
+    let open = |h: &mut Harness<'static, PDFgearApp>| {
         open_props(h, "go");
         tab(h, "Actions");
     };
@@ -1389,7 +1389,7 @@ fn actions_tab_shows_a_chain_and_keeps_it_when_the_first_action_is_replaced() {
 
 /// Text field table: pick the tool and drag out an area in the empty lower part of page 1, 200 by
 /// 120 points from (40, 240) as displayed. The table's window opens for it.
-fn draw_table(h: &mut Harness<'static, PdfCraftApp>) {
+fn draw_table(h: &mut Harness<'static, PDFgearApp>) {
     assert!(h.execute("form.add.text_table"));
     h.run_steps(2);
     let (a, b) = (at(h, 40.0, 240.0), at(h, 240.0, 360.0));
@@ -1405,7 +1405,7 @@ fn a_text_field_table_is_drawn_set_up_and_added_in_one_step() {
     assert_eq!(h.state().quick_tool, QuickTool::Select, "back to Select once the area is drawn");
     // The table starts with four rows and one column: two rows fewer and one column more, by the
     // number fields' arrows.
-    let step = |h: &mut Harness<'static, PdfCraftApp>, label: &str, key: egui::Key, times: usize| {
+    let step = |h: &mut Harness<'static, PDFgearApp>, label: &str, key: egui::Key, times: usize| {
         h.get_by_role_and_label(Role::SpinButton, label).focus();
         h.run_steps(1);
         for _ in 0..times {
@@ -1674,7 +1674,7 @@ fn the_calculation_order_is_moved_dragged_and_fixed() {
     h.run_steps(3);
     h.get_by_label("Calculation order").click();
     h.run_steps(3);
-    let order = |h: &Harness<'static, PdfCraftApp>| -> Vec<String> {
+    let order = |h: &Harness<'static, PDFgearApp>| -> Vec<String> {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().calculation_order().fields.into_iter().map(|f| f.name).collect()
     };
@@ -1769,7 +1769,7 @@ fn a_loop_has_its_own_card_that_opens_the_formula() {
 }
 
 /// A radio group `shirt` of three buttons, S, M and L, with L chosen, while preparing the form.
-fn radio_group_harness() -> Harness<'static, PdfCraftApp> {
+fn radio_group_harness() -> Harness<'static, PDFgearApp> {
     let mut h = harness();
     for (x, export) in [(20.0, "S"), (60.0, "M"), (100.0, "L")] {
         let ctx_h = h.ctx.clone();
@@ -1792,7 +1792,7 @@ fn radio_group_harness() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn buttons(h: &Harness<'static, PdfCraftApp>) -> (Vec<String>, Vec<String>) {
+fn buttons(h: &Harness<'static, PDFgearApp>) -> (Vec<String>, Vec<String>) {
     let s = h.state();
     let doc = s.session.get(s.views[0].id).unwrap();
     let f = doc.form.iter().find(|f| f.name == "shirt").expect("the group is still there");
@@ -1925,7 +1925,7 @@ fn a_notation_that_cannot_be_stored_keeps_field_properties_open() {
     let props = Box::new(FieldProps { calculate: Some(Calculate::Notation("qty * 2".into())), ..Default::default() });
     let ctx_h = h.ctx.clone();
     h.state_mut().apply_edit(&ctx_h, Edit::SetFieldProps { name: "sub".into(), props });
-    let formula = |h: &Harness<'static, PdfCraftApp>| {
+    let formula = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == "sub").unwrap().actions.calculate.clone()
     };
@@ -2032,7 +2032,7 @@ fn button_export_properties_apply_cancel_and_undo() {
 }
 
 /// The screen rectangle of widget 0 of field `name` on the first view.
-fn field_rect(h: &Harness<'static, PdfCraftApp>, name: &str) -> egui::Rect {
+fn field_rect(h: &Harness<'static, PDFgearApp>, name: &str) -> egui::Rect {
     let s = h.state();
     let doc = s.session.get(s.views[0].id).unwrap();
     let f = doc.form.iter().find(|f| f.name == name).unwrap();

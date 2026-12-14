@@ -120,7 +120,7 @@ fn the_window_and_windows_taskbar_icons_load_from_the_bundled_png() {
 fn a_software_renderer_is_shown_to_the_user() {
     use eframe::wgpu::DeviceType;
     // The notices the window shows after one frame of `app`.
-    fn shown(app: pdfcraft_ui_egui::PdfCraftApp) -> Vec<String> {
+    fn shown(app: pdfcraft_ui_egui::PDFgearApp) -> Vec<String> {
         let mut h = egui_kittest::Harness::builder().build_eframe(move |cc| {
             install_runtime(&cc.egui_ctx);
             app
@@ -292,8 +292,8 @@ fn surface_fit_never_empties_or_overflows_a_surface() {
 fn a_gpu_error_while_a_window_is_set_up_is_returned_not_a_panic() {
     // Issue #519: on a 2015 Intel GPU, wgpu's GL backend couldn't configure the window's
     // surface (`GpuWaitTimeout`), and wgpu's default error handler panicked before the app was
-    // created, so PdfCraft never got to retry with OpenGL. vendor/egui-wgpu configures a new
-    // window's surface inside `catch_errors`. A real device on PdfCraft's own GPU settings,
+    // created, so PDFgear never got to retry with OpenGL. vendor/egui-wgpu configures a new
+    // window's surface inside `catch_errors`. A real device on PDFgear's own GPU settings,
     // and an error wgpu raises before anything reaches the driver: a texture one pixel wider
     // than the device allows.
     use eframe::wgpu;

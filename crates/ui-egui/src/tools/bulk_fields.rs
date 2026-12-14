@@ -24,7 +24,7 @@ use pdfcraft_engine::{BorderStyle, CheckStyle, DocId, Edit, FieldFont, FieldLook
 use serde_json::{Value as Json, json};
 
 use crate::comments::colours::{self, RecentColours};
-use crate::{PdfCraftApp, prepare};
+use crate::{PDFgearApp, prepare};
 
 /// One property shown by the dialog. `apply` is explicit: merely opening the dialog, or
 /// visiting a tab, must never turn mixed values into the first field's value.
@@ -382,7 +382,7 @@ impl StackDialog for SharedFieldPropsDialog {
 /// Applies a filed draft to the document the dialog was opened on, once per pass from the dialogs' results: refreshes the
 /// recent colours, opens a colour picker a row asked for, and answers the held OK. A refusal keeps the dialog open with
 /// everything typed.
-pub(crate) fn finish(ctx: &egui::Context, app: &mut PdfCraftApp) {
+pub(crate) fn finish(ctx: &egui::Context, app: &mut PDFgearApp) {
     let recent = app.recent_colours.clone();
     let Some(dialog) = app.dialogs.get_mut::<SharedFieldPropsDialog>() else { return };
     dialog.recent = recent;
@@ -390,7 +390,7 @@ pub(crate) fn finish(ctx: &egui::Context, app: &mut PdfCraftApp) {
     let filed = dialog.held.take();
     if let Some(request) = request {
         let key = request.key.clone();
-        app.open_colour_picker(crate::colour_picker::PickerHost::App, request, move |app: &mut PdfCraftApp, _: &egui::Context, colour: Srgba| {
+        app.open_colour_picker(crate::colour_picker::PickerHost::App, request, move |app: &mut PDFgearApp, _: &egui::Context, colour: Srgba| {
             if let Some(dialog) = app.dialogs.get_mut::<SharedFieldPropsDialog>() {
                 dialog.set_colour(&key, colours::to_rgb(colour));
             }
@@ -404,7 +404,7 @@ pub(crate) fn finish(ctx: &egui::Context, app: &mut PdfCraftApp) {
 }
 
 /// The draft's chosen changes as one edit; an empty draft changes nothing and is accepted.
-fn apply(ctx: &egui::Context, app: &mut PdfCraftApp, draft: &Draft) -> Result<(), Label> {
+fn apply(ctx: &egui::Context, app: &mut PDFgearApp, draft: &Draft) -> Result<(), Label> {
     if app.active_ids().map(|(_, id)| id) != Some(draft.doc) {
         return Err(tl!("The document changed while you were editing field properties.").to_owned().into());
     }

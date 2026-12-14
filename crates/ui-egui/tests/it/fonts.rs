@@ -1,6 +1,6 @@
 //! The interface fonts with and without the optional craft-fonts build input (`CRAFT_FONTS_DIR`).
 //! Installed-face search and its order are the framework's `OnDemandFonts`; these tests guard
-//! PdfCraft's own catalogs against its `UiFonts` input.
+//! PDFgear's own catalogs against its `UiFonts` input.
 
 use egui::epaint::text::{FontDefinitions, Fonts, TextOptions};
 use egui::{Color32, FontFamily, FontId};
@@ -13,7 +13,7 @@ const ARABIC: &str = "واحد اثنين";
 const TELUGU: &str = "తెలుగు ఫైల్";
 const DEVANAGARI: &str = "हिंदी पाठ सम्पादन";
 
-/// The embedded craft-i18n catalogs `code` reads (the shared one and PdfCraft's), one text; empty
+/// The embedded craft-i18n catalogs `code` reads (the shared one and PDFgear's), one text; empty
 /// in a build without them.
 fn catalog(code: &str) -> String {
     Lang::from_code(code).map(|l| l.catalog_texts().collect::<Vec<_>>().join("\n")).unwrap_or_default()
@@ -185,11 +185,11 @@ fn devanagari_ui_text_uses_craft_fonts() {
 fn ui_fonts_work_without_craft_fonts() {
     let mut fonts = Fonts::new(TextOptions::default(), definitions("en"));
     for id in families() {
-        assert!(fonts.has_glyphs(&id, "PdfCraft"), "{id:?}");
+        assert!(fonts.has_glyphs(&id, "PDFgear"), "{id:?}");
         assert_eq!(fonts.has_glyphs(&id, JAPANESE), !pdfcraft_fonts::ui_japanese_fonts().is_empty(), "{id:?}");
     }
     assert!(layout_widths(&mut fonts, JAPANESE).iter().all(|w| w.is_finite() && *w > 0.0));
-    assert!(layout_widths(&mut fonts, "PdfCraft").iter().all(|w| *w > 20.0));
+    assert!(layout_widths(&mut fonts, "PDFgear").iter().all(|w| *w > 20.0));
     let ctx = egui::Context::default();
     ui_fonts(Lang::EN).install(&ctx);
 }

@@ -20,7 +20,7 @@ use craft::ui::text::TextField;
 use craft::window::policy::TitleBarPref;
 use egui::Ui;
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::canvas::{Fit, PageDisplay, ViewDefaults};
 use crate::colour_picker::PickerHost;
 use crate::i18n::{self, Lang};
@@ -29,7 +29,7 @@ use crate::state::Mode;
 use crate::ui_scale;
 use crate::units::Unit;
 
-/// What the open Preferences window keeps between passes; `PdfCraftApp::preferences` holds it while
+/// What the open Preferences window keeps between passes; `PDFgearApp::preferences` holds it while
 /// the window is open.
 pub struct PreferencesSession {
     state: PreferencesState,
@@ -45,7 +45,7 @@ pub struct PreferencesSession {
 type Answers = Arc<Mutex<Vec<(String, Srgba)>>>;
 
 impl PreferencesSession {
-    fn new(app: &PdfCraftApp) -> Self {
+    fn new(app: &PDFgearApp) -> Self {
         Self {
             state: PreferencesState::default(),
             draft: PrefsDraft::from_app(app),
@@ -95,7 +95,7 @@ struct PrefsDraft {
 }
 
 impl PrefsDraft {
-    fn from_app(app: &PdfCraftApp) -> Self {
+    fn from_app(app: &PDFgearApp) -> Self {
         Self {
             language: app.language.clone(),
             ui_scale: app.ui_scale,
@@ -132,9 +132,9 @@ impl PrefsDraft {
         }
     }
 
-    /// The draft a fresh install starts with: the values `PdfCraftApp::with_host` starts the app with, and the
+    /// The draft a fresh install starts with: the values `PDFgearApp::with_host` starts the app with, and the
     /// engine session's own for the date format, date language and JavaScript.
-    // PLAN: the app's starting values are literals in `PdfCraftApp::with_host`, not a shared item; this list repeats them.
+    // PLAN: the app's starting values are literals in `PDFgearApp::with_host`, not a shared item; this list repeats them.
     fn defaults() -> Self {
         let engine = pdfcraft_engine::Session::new();
         let prefs = crate::comments::CommentPrefs::default();
@@ -175,7 +175,7 @@ impl PrefsDraft {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens Preferences, or leaves the open window as it is.
     pub fn open_preferences(&mut self) {
         if self.preferences.is_none() {
@@ -250,7 +250,7 @@ struct Texts {
 }
 
 impl Texts {
-    fn new(app: &PdfCraftApp, draft: &PrefsDraft, ctx: &egui::Context) -> Self {
+    fn new(app: &PDFgearApp, draft: &PrefsDraft, ctx: &egui::Context) -> Self {
         use pdfcraft_engine::dates::DATE_FORMATS;
         let native_pixels = ctx.native_pixels_per_point().unwrap_or(1.0);
         let system_text_scale = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
@@ -293,7 +293,7 @@ const FOLLOW_ID: &str = "";
 
 /// The app's side of the window: maps rows to the draft and the draft to the app.
 struct Prefs<'a> {
-    app: &'a mut PdfCraftApp,
+    app: &'a mut PDFgearApp,
     draft: &'a mut PrefsDraft,
     selection: &'a mut SelectionChange,
     host: &'a mut DialogHost,
@@ -304,7 +304,7 @@ struct Prefs<'a> {
 
 impl<'a> Prefs<'a> {
     fn new(
-        app: &'a mut PdfCraftApp,
+        app: &'a mut PDFgearApp,
         draft: &'a mut PrefsDraft,
         selection: &'a mut SelectionChange,
         host: &'a mut DialogHost,
@@ -528,7 +528,7 @@ impl PreferencesModel for Prefs<'_> {
             return false;
         }
         let before = self.selection.clone();
-        // PdfCraft keeps its own appearance and no favourite themes (L-224).
+        // PDFgear keeps its own appearance and no favourite themes (L-224).
         let suite = self.app.suite_view();
         let system_dark = craft::ui::runtime::env::system_appearance(self.ctx).appearance.mode == Some(craft::theme::Mode::Dark);
         AppearancePage::new(&suite, Bind::bound(&mut *self.selection))
@@ -717,7 +717,7 @@ impl Prefs<'_> {
         {
             rows.push(RowSpec::new(
                 "general.reopen",
-                tl!("Reopen the files that were open when PdfCraft last closed"),
+                tl!("Reopen the files that were open when PDFgear last closed"),
                 RowKind::Bool(d.reopen_last_session),
             ));
             rows.push(RowSpec::new(
@@ -726,7 +726,7 @@ impl Prefs<'_> {
                 RowKind::Bool(d.restore_last_view),
             ));
             rows.push(RowSpec::new("general.reload", tl!("Reload documents when their files change on disk"), RowKind::Bool(d.reload_changed_files)));
-            rows.push(RowSpec::new("general.updates", tl!("Check for updates when PdfCraft starts"), RowKind::Bool(d.update_check_at_start)));
+            rows.push(RowSpec::new("general.updates", tl!("Check for updates when PDFgear starts"), RowKind::Bool(d.update_check_at_start)));
         }
         rows.push(RowSpec::new("general.secured_notice", tl!("Show a notice when a document is secured"), RowKind::Bool(d.show_secured_notice)));
         #[cfg(not(target_arch = "wasm32"))]
@@ -791,7 +791,7 @@ impl Prefs<'_> {
             RowSpec::new("view.zoom", tl!("Custom zoom (%)"), RowKind::int((v.zoom * 100.0).round() as i64, 8..=6400)),
             RowSpec::new("view.always", tl!("Always use my default zoom and page layout"), RowKind::Bool(d.always_default_view)),
             RowSpec::new("view.text_links", tl!("Open web and email addresses written in the page text"), RowKind::Bool(d.text_links))
-                .help(tl!("Only web (http, https) and email addresses open, and PdfCraft asks first, as for other links.")),
+                .help(tl!("Only web (http, https) and email addresses open, and PDFgear asks first, as for other links.")),
             choice_row("view.units", tl!("Units"), d.units, &unit_table()).help(tl!("For page sizes and margins.")),
             choice_row("view.scroll_speed", tl!("Scroll speed (mouse wheel and arrow keys)"), d.scroll_speed, &speed_table()),
             RowSpec::new("view.invert_middle", tl!("Invert middle-button drag"), RowKind::Bool(d.invert_middle_drag))

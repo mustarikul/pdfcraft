@@ -5,18 +5,18 @@ use egui_kittest::kittest::Queryable;
 // PLAN: assumed public `pdfcraft_ui_egui::{Mode, units::Unit}` and `craft::theme::selection::MotionChoice` for tests
 use craft::theme::selection::MotionChoice;
 use pdfcraft_ui_egui::units::Unit;
-use pdfcraft_ui_egui::{Mode, PdfCraftApp, side_panels};
+use pdfcraft_ui_egui::{Mode, PDFgearApp, side_panels};
 
 const PDF: &[u8] = include_bytes!("../data/form.pdf");
 
-type H = Harness<'static, PdfCraftApp>;
+type H = Harness<'static, PDFgearApp>;
 
 /// One row edit and the app state it must produce immediately.
 struct Case {
     name: &'static str,
     page: &'static str,
     edit: fn(&mut H),
-    applied: fn(&PdfCraftApp) -> bool,
+    applied: fn(&PDFgearApp) -> bool,
 }
 
 fn harness() -> H {

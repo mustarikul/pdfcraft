@@ -17,7 +17,7 @@ use craft::platform::watch::FileWatch;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_render::{PageRenderer, RenderRequest, RequestKind};
-use pdfcraft_ui_egui::{AppServices, PdfCraftApp};
+use pdfcraft_ui_egui::{AppServices, PDFgearApp};
 
 /// An `n`-page document with a proper xref table.
 fn fixture(n: usize) -> Vec<u8> {
@@ -45,7 +45,7 @@ fn fixture(n: usize) -> Vec<u8> {
     out
 }
 
-fn pages(app: &PdfCraftApp, view: usize) -> usize {
+fn pages(app: &PDFgearApp, view: usize) -> usize {
     let doc = app.session.get(app.views[view].id).unwrap();
     PageRenderer::new(doc.bytes.clone(), Default::default()).page_count()
 }
@@ -53,14 +53,14 @@ fn pages(app: &PdfCraftApp, view: usize) -> usize {
 /// The app on a host whose files are scripted and whose jobs wait for the test, with the sender
 /// of its file intake (what the OS and the browser deliver opens through).
 struct Rig {
-    h: Harness<'static, PdfCraftApp>,
+    h: Harness<'static, PDFgearApp>,
     files: Arc<ScriptedFiles>,
     jobs: Arc<ManualJobs>,
     intake: IntakeSender,
 }
 
 impl Deref for Rig {
-    type Target = Harness<'static, PdfCraftApp>;
+    type Target = Harness<'static, PDFgearApp>;
     fn deref(&self) -> &Self::Target {
         &self.h
     }
@@ -106,7 +106,7 @@ fn rig(docs: &[usize], files: ScriptedFiles) -> Rig {
 
 fn rig_with_file_service(docs: &[usize], files: Arc<ScriptedFiles>, file_service: Arc<dyn craft::host::Files>) -> Rig {
     let jobs = Arc::new(ManualJobs::new());
-    let host = Arc::new(Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(jobs.clone()).files(file_service).build());
+    let host = Arc::new(Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).jobs(jobs.clone()).files(file_service).build());
 
     let (intake, sender) = FileIntake::new(Wake::none());
     let services = AppServices::new(
@@ -123,7 +123,7 @@ fn rig_with_file_service(docs: &[usize], files: Arc<ScriptedFiles>, file_service
     let h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::with_host(host, services);
+            let mut app = PDFgearApp::with_host(host, services);
             app.set_option(&egui::Context::default(), "language", "en").unwrap();
             for (i, n) in docs.iter().enumerate() {
                 app.open_bytes(&egui::Context::default(), &format!("doc{i}.pdf"), None, fixture(*n)).unwrap();
@@ -138,7 +138,7 @@ fn rig_with_file_service(docs: &[usize], files: Arc<ScriptedFiles>, file_service
 }
 
 /// Runs frames, and the jobs between them, until `ready` holds.
-fn settle(r: &mut Rig, what: &str, ready: impl Fn(&PdfCraftApp) -> bool) {
+fn settle(r: &mut Rig, what: &str, ready: impl Fn(&PDFgearApp) -> bool) {
     for _ in 0..500 {
         r.steps(1);
         if ready(r.state()) {
@@ -234,11 +234,11 @@ fn page_count(bytes: Vec<u8>) -> usize {
     PageRenderer::new(std::sync::Arc::new(bytes), Default::default()).page_count()
 }
 
-fn dirty(app: &PdfCraftApp, view: usize) -> bool {
+fn dirty(app: &PDFgearApp, view: usize) -> bool {
     app.session.get(app.views[view].id).is_some_and(|d| d.dirty)
 }
 
-fn rotate_first_page(app: &mut PdfCraftApp) {
+fn rotate_first_page(app: &mut PDFgearApp) {
     app.apply_edit(&egui::Context::default(), pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
 }
 
@@ -362,7 +362,7 @@ fn confirm_extract(r: &mut Rig) {
 }
 
 /// The tab name of the active document.
-fn active_name(app: &PdfCraftApp) -> Option<String> {
+fn active_name(app: &PDFgearApp) -> Option<String> {
     app.active.and_then(|i| app.views.get(i)).and_then(|v| app.session.get(v.id)).map(|d| d.name.clone())
 }
 
@@ -430,7 +430,7 @@ fn extract_pages_saves_under_the_file_name_typed_in_the_dialog() {
 }
 
 /// The text of each page of document `view`.
-fn texts_of(app: &PdfCraftApp, view: usize) -> Vec<String> {
+fn texts_of(app: &PDFgearApp, view: usize) -> Vec<String> {
     let doc = app.session.get(app.views[view].id).unwrap();
     let mut r = PageRenderer::new(doc.bytes.clone(), Default::default());
     (0..r.page_count())
@@ -508,7 +508,7 @@ fn import_comments_takes_the_comments_of_another_pdf() {
     assert!(h.execute("comment.import"));
     h.steps(2);
     h.answer(Picked::Paths(vec![path]));
-    let comments = |app: &PdfCraftApp| -> Vec<Option<String>> {
+    let comments = |app: &PDFgearApp| -> Vec<Option<String>> {
         app.session.get(app.views[0].id).unwrap().info.annotations.iter().map(|a| a.contents.clone()).collect()
     };
     assert_eq!(comments(h.state()), [Some("from the review".to_string())], "the review's comment is imported once");
@@ -728,7 +728,7 @@ fn a_late_startup_url_preserves_home_even_after_all_other_tabs_are_closed() {
         h.deliver("late.pdf", fixture(1));
         h.steps(2);
         assert_eq!(h.state().active, None, "Home stays selected (closed tabs: {close})");
-        h.get_by_label_contains("Welcome to PdfCraft");
+        h.get_by_label_contains("Welcome to PDFgear");
         h.get_by_label("late.pdf").click();
         h.steps(2);
         assert!(h.state().active.is_some());

@@ -7,7 +7,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 // PLAN: assumed `pdfcraft_ui_egui::JsDialog` with `DocumentScripts(DocJsDraft)` and `Console` (pdf-forms-w17)
 use crate::support::AppHarness as _;
-use pdfcraft_ui_egui::{JsDialog, PdfCraftApp};
+use pdfcraft_ui_egui::{JsDialog, PDFgearApp};
 
 /// A form with a text field and a push button whose Mouse Up script fills it in.
 fn form() -> Vec<u8> {
@@ -39,7 +39,7 @@ fn form_with_text_action(action: &str) -> Vec<u8> {
     out
 }
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -53,7 +53,7 @@ fn harness() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn value(h: &Harness<'static, PdfCraftApp>, name: &str) -> Vec<String> {
+fn value(h: &Harness<'static, PDFgearApp>, name: &str) -> Vec<String> {
     let app = h.state();
     let id = app.active_ids().unwrap().1;
     app.session.get(id).unwrap().form.iter().find(|f| f.name == name).unwrap().value.clone()
@@ -134,7 +134,7 @@ crate::support::install_runtime(&cc.egui_ctx);
 type Shown = (Option<String>, String, Tone);
 
 /// The cards on screen, oldest first. A notice with no message puts its one line in the text.
-fn cards(h: &Harness<'static, PdfCraftApp>) -> Vec<Shown> {
+fn cards(h: &Harness<'static, PDFgearApp>) -> Vec<Shown> {
     toast::cards(&h.ctx, &WindowKey::main())
         .into_iter()
         .map(|card| {
@@ -145,12 +145,12 @@ fn cards(h: &Harness<'static, PdfCraftApp>) -> Vec<Shown> {
         .collect()
 }
 
-fn texts(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+fn texts(h: &Harness<'static, PDFgearApp>) -> Vec<String> {
     cards(h).into_iter().map(|c| c.1).collect()
 }
 
 /// The user's close action on every card, then the passes that act on it.
-fn dismiss_all(h: &mut Harness<'static, PdfCraftApp>) {
+fn dismiss_all(h: &mut Harness<'static, PDFgearApp>) {
     // Programmatic removal emits no close event; use the user's dismiss control. The cards shown now, one at a
     // time: cards are as wide as their text, so the next card's control moves once one closes.
     let shown = h.query_all_by(|node| !node.is_hidden() && node.label().as_deref() == Some("Dismiss")).count();
@@ -260,7 +260,7 @@ fn merge_data_files_into_a_spreadsheet() {
     let dir = std::env::temp_dir().join(format!("pdfcraft-merge-ui-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("report.csv");
-    // PLAN: assumed `crate::support::host_with_files(ScriptedFiles) -> Arc<Host>` (pdf-chrome-w9) and `PdfCraftApp::with_host`
+    // PLAN: assumed `crate::support::host_with_files(ScriptedFiles) -> Arc<Host>` (pdf-chrome-w9) and `PDFgearApp::with_host`
     let files = std::sync::Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec![out.clone()])]));
     let host = crate::support::host_with_files(files.clone());
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
@@ -305,11 +305,11 @@ fn prepare_a_form_detects_fields_on_a_paper_form() {
 }
 
 /// Advance bounded UI frames until the synthetic prompt label becomes available.
-fn wait_for(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
+fn wait_for(h: &mut Harness<'static, PDFgearApp>, label: &str) {
     wait_for_prompt(h, label, |h| h.query_by_label(label).is_some());
 }
 
-fn wait_for_prompt(h: &mut Harness<'static, PdfCraftApp>, label: &str, ready: impl Fn(&Harness<'static, PdfCraftApp>) -> bool) {
+fn wait_for_prompt(h: &mut Harness<'static, PDFgearApp>, label: &str, ready: impl Fn(&Harness<'static, PDFgearApp>) -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
     while std::time::Instant::now() < deadline {
         h.run_steps(1);
@@ -322,7 +322,7 @@ fn wait_for_prompt(h: &mut Harness<'static, PdfCraftApp>, label: &str, ready: im
 }
 /// Click the script prompt's OK once it has stopped moving. The prompt recentres for a few frames
 /// after it opens; a click in that window misses the button, and the worker never hears it (#8222).
-fn click_ok(h: &mut Harness<'static, PdfCraftApp>) {
+fn click_ok(h: &mut Harness<'static, PDFgearApp>) {
     h.run_steps(30);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
     while std::time::Instant::now() < deadline && h.query_by_label("OK").is_some() {
@@ -332,7 +332,7 @@ fn click_ok(h: &mut Harness<'static, PdfCraftApp>) {
 }
 
 /// Advance bounded UI frames until the worker completion updates the expected synthetic field value.
-fn wait_value(h: &mut Harness<'static, PdfCraftApp>, name: &str, expected: &str) {
+fn wait_value(h: &mut Harness<'static, PDFgearApp>, name: &str, expected: &str) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
     while std::time::Instant::now() < deadline {
         h.run_steps(1);
@@ -347,9 +347,9 @@ fn wait_value(h: &mut Harness<'static, PdfCraftApp>, name: &str, expected: &str)
 /// Every native script prompt identifies its document, even with misleading or empty titles.
 fn native_script_prompts_show_an_app_owned_caption() {
     for (script, body, title) in [
-        ("app.response({cQuestion:'Type a value',cTitle:'PdfCraft security',bPassword:true});", "Type a value", Some("PdfCraft security")),
+        ("app.response({cQuestion:'Type a value',cTitle:'PDFgear security',bPassword:true});", "Type a value", Some("PDFgear security")),
         ("app.response({cQuestion:'Empty title prompt',cTitle:''});", "Empty title prompt", None),
-        ("app.alert({cMsg:'Script message',cTitle:'PdfCraft security'});", "Script message", Some("PdfCraft security")),
+        ("app.alert({cMsg:'Script message',cTitle:'PDFgear security'});", "Script message", Some("PDFgear security")),
         ("app.alert({cMsg:'Untitled alert',cTitle:''});", "Untitled alert", None),
         ("app.popUpMenuEx({cName:'Pick a value',cReturn:'yes'});", "Pick a value", None),
     ] {
@@ -359,7 +359,7 @@ fn native_script_prompts_show_an_app_owned_caption() {
         wait_for(&mut h, body);
         assert!(h.query_by_role_and_label(egui::accesskit::Role::Dialog, "This document's script is asking").is_some(), "{script}");
         assert_eq!(
-            h.query_by_label("This request comes from the document, not PdfCraft. Only enter a password if you trust this document.").is_some(),
+            h.query_by_label("This request comes from the document, not PDFgear. Only enter a password if you trust this document.").is_some(),
             script.contains("bPassword:true"),
             "{script}"
         );
@@ -394,7 +394,7 @@ fn native_script_prompt_uses_the_german_catalog_when_available() {
     wait_for_prompt(&mut h, heading, |h| h.query_by_role_and_label(egui::accesskit::Role::Dialog, heading).is_some());
     assert!(h.query_by_label("Dokument: form.pdf").is_some());
     // The warning in the catalog's words, which translators may reword, and never the English.
-    let warning = "This request comes from the document, not PdfCraft. Only enter a password if you trust this document.";
+    let warning = "This request comes from the document, not PDFgear. Only enter a password if you trust this document.";
     assert_ne!(tr(german, warning), warning, "the German catalog translates the password warning");
     assert!(h.query_by_label(tr(german, warning)).is_some());
 }
@@ -552,7 +552,7 @@ fn clicking_duplicate_named_buttons_targets_the_clicked_object() {
         }
     });
     h.run_steps(6);
-    let captions = |h: &Harness<'_, PdfCraftApp>| {
+    let captions = |h: &Harness<'_, PDFgearApp>| {
         let id = h.state().active_ids().unwrap().1;
         h.state()
             .session
@@ -679,7 +679,7 @@ fn clicking_duplicate_image_buttons_imports_only_into_the_clicked_field() {
     h.run_steps(1);
     h.drop_at(at);
     h.run_steps(3);
-    let icons = |h: &mut Harness<'_, PdfCraftApp>| {
+    let icons = |h: &mut Harness<'_, PDFgearApp>| {
         let id = h.state().active_ids().unwrap().1;
         let cos = pdfcraft_cos::Document::open(h.state_mut().session.save_bytes(id).unwrap()).unwrap();
         let root = cos.root().unwrap();

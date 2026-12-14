@@ -10,7 +10,7 @@ use craft::ui::contract::Bind;
 use craft::ui::dialog::{DialogResult, dialog_id};
 use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// The dialog key of the image import: the id its result is taken by.
 const IMAGES_DIALOG: &str = "create.images";
@@ -76,7 +76,7 @@ fn image_import_dialog(ctx: &egui::Context, count: usize) -> HostedParamDialog {
 
 /// Takes the image dialog's answer once it has finished: OK creates the document at the chosen resolution, Cancel
 /// creates nothing. Either way the staged images are released.
-pub(crate) fn pass(app: &mut PdfCraftApp) {
+pub(crate) fn pass(app: &mut PDFgearApp) {
     let Some(result) = app.dialogs.take_by_id::<HostedParamDialog>(dialog_id(IMAGES_DIALOG)) else { return };
     let Some(draft) = app.image_import.take() else { return };
     let DialogResult::Ok(answer) = result else { return };
@@ -88,7 +88,7 @@ pub(crate) fn pass(app: &mut PdfCraftApp) {
     app.create_from_images_with_resolution(draft.images, resolution);
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Convert a non-PDF file (image, text, Office document) into a new tab. Returns `None` when
     /// `bytes` is not something Create understands (the caller then tries to open it as a PDF).
     /// An Office document blocks while LibreOffice runs: File ▸ Open converts it on the open
@@ -307,7 +307,7 @@ impl PdfCraftApp {
             );
             return;
         }
-        let saved = move |app: &mut PdfCraftApp, place: String| {
+        let saved = move |app: &mut PDFgearApp, place: String| {
             let (b, a) = (crate::panels::human_size(before), crate::panels::human_size(after));
             if after < before {
                 let pct = 100.0 * (1.0 - after as f64 / before.max(1) as f64);
@@ -383,7 +383,7 @@ mod tests {
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
 
-    use crate::PdfCraftApp;
+    use crate::PDFgearApp;
 
     /// A one-page document showing `text`, with an unencoded content stream long enough that
     /// Reduce File Size makes a smaller copy (it saves none otherwise).
@@ -412,12 +412,12 @@ mod tests {
     }
 
     /// An app on `files` and `jobs` with `notes.pdf` open, in a harness.
-    fn reducing(files: Arc<dyn Files>, jobs: Arc<ManualJobs>, source: Vec<u8>) -> Harness<'static, PdfCraftApp> {
-        let host = Arc::new(Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).files(files).jobs(jobs).build());
+    fn reducing(files: Arc<dyn Files>, jobs: Arc<ManualJobs>, source: Vec<u8>) -> Harness<'static, PDFgearApp> {
+        let host = Arc::new(Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).files(files).jobs(jobs).build());
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             {
-                let mut app = PdfCraftApp::for_unit_tests_on(host);
+                let mut app = PDFgearApp::for_unit_tests_on(host);
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.session = std::mem::take(&mut app.session).with_clock(|| 1_700_000_000);
                 app.open_bytes(&egui::Context::default(), "notes.pdf", None, source).unwrap();

@@ -2,7 +2,7 @@
 
 use craft::settings::{Location, OpenOptions, SettingsStore};
 use craft::theme::ModeChoice;
-use pdfcraft_ui_egui::settings::{PdfCraftSettings, legacy_files_in};
+use pdfcraft_ui_egui::settings::{PDFgearSettings, legacy_files_in};
 
 /// A RON string literal holding `text`.
 fn ron_string(text: &str) -> String {
@@ -16,7 +16,7 @@ fn an_app_ron_from_the_last_release_imports_every_family_once() {
     for dir in [&first, &second, &config] {
         std::fs::create_dir_all(dir).unwrap();
     }
-    // The nearer folder holds only a PrintCraft entry; the stale one a PdfCraft entry that must not win.
+    // The nearer folder holds only a PrintCraft entry; the stale one a PDFgear entry that must not win.
     let printcraft = serde_json::json!({
         "author": "Printer",
         "side_panels": {"version": 1, "tools_side":"right", "rail_side":"left", "tools_open":true},
@@ -34,11 +34,11 @@ fn an_app_ron_from_the_last_release_imports_every_family_once() {
     std::fs::write(second.join("app.ron"), &second_ron).unwrap();
     let folders = [first.clone(), second.clone()];
 
-    let options = || OpenOptions::<PdfCraftSettings>::new(Location::Dir(config.clone())).legacy(legacy_files_in(&folders));
+    let options = || OpenOptions::<PDFgearSettings>::new(Location::Dir(config.clone())).legacy(legacy_files_in(&folders));
     let (mut store, _report) = SettingsStore::open_with(options());
     {
         let s = store.get();
-        assert_eq!(s.view.author.as_deref(), Some("Printer"), "the nearer folder's PrintCraft entry wins over a stale PdfCraft one");
+        assert_eq!(s.view.author.as_deref(), Some("Printer"), "the nearer folder's PrintCraft entry wins over a stale PDFgear one");
         assert_eq!(s.dock.rail_side.as_deref(), Some("Start"));
         let styles: serde_json::Value = serde_json::from_str(s.comment.comment_styles.as_deref().unwrap()).unwrap();
         assert_eq!(styles[0]["color"], serde_json::json!([0.2, 0.4, 0.6]));

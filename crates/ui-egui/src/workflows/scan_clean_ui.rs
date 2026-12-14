@@ -14,7 +14,7 @@ use pdfcraft_engine::scan_clean::{ScanCleanReport, ScanCleanSettings, ScanCleane
 use pdfcraft_engine::{DocId, EditError};
 
 use super::job_count::JobCount;
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::notices::ProgressNotice;
 use crate::notices::{self, ProgressKey};
 
@@ -98,7 +98,7 @@ fn summary(r: &ScanCleanReport) -> String {
     out
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens the Enhance Scanned File dialog over the remembered choices.
     pub fn open_enhance_scan(&mut self, ctx: &egui::Context) {
         let Some((vi, id)) = self.active_ids() else { return };

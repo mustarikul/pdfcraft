@@ -1,10 +1,10 @@
-use super::settings::{self, PdfCraftSettings};
-use super::{PdfCraftApp, RedactPrefs, Session, actions_ui, canvas, combine_ui, fill_sign, i18n, print_paper, print_ui, stamps_ui, ui_scale};
+use super::settings::{self, PDFgearSettings};
+use super::{PDFgearApp, RedactPrefs, Session, actions_ui, canvas, combine_ui, fill_sign, i18n, print_paper, print_ui, stamps_ui, ui_scale};
 use craft::theme::ModeChoice;
 use craft::window::policy::TitleBarPref;
 use pdfcraft_engine::print::names as print_names;
 
-/// [`PdfCraftApp::date_text`] for callers that already borrow other parts of the app.
+/// [`PDFgearApp::date_text`] for callers that already borrow other parts of the app.
 pub(crate) fn date_text(session: &Session, fmt: Option<&str>) -> Result<String, String> {
     let lang = session.date_language().unwrap_or(i18n::current().code());
     session.today_text(fmt, Some(lang))
@@ -40,7 +40,7 @@ fn from_name<T: serde::de::DeserializeOwned>(name: &str) -> Option<T> {
     serde_json::from_value(serde_json::Value::String(name.to_string())).ok()
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// The canvas's navigation choices: the scroll speed, the middle-button direction and whether zooms and wheel
     /// notches ease. The rest keep the framework's defaults.
     pub(crate) fn navigation_options(&self) -> craft::ui::canvas::NavigationOptions {
@@ -48,7 +48,7 @@ impl PdfCraftApp {
         options.wheel_line = self.scroll_speed.wheel_line();
         options.key_line = self.scroll_speed.key_line();
         options.invert_middle = self.invert_middle_drag;
-        // PdfCraft's Hand stops at release; it does not coast after a drag.
+        // PDFgear's Hand stops at release; it does not coast after a drag.
         options.flick_panning = false;
         // Linux latches a middle-click auto-scroll; the other platforms drag the view.
         if cfg!(target_os = "linux") {
@@ -129,7 +129,7 @@ impl PdfCraftApp {
     }
 
     /// The user's persistent state as the typed settings the store writes. Local only.
-    pub fn settings_snapshot(&self) -> PdfCraftSettings {
+    pub fn settings_snapshot(&self) -> PDFgearSettings {
         let trusted: Vec<String> = self.session.trusted_certificates().iter().map(pdfcraft_engine::sign::x509::to_pem).collect();
         let d = &self.print_draft;
         let size = d.paper_size();
@@ -256,7 +256,7 @@ impl PdfCraftApp {
         let hotbar = settings::Hotbar { tools: Some(self.hotbar.tools.clone()) };
         // Kept only while the preference is on.
         let session = settings::Session { last_session: self.reopen_last_session.then(|| json_text(&self.session_to_save())).flatten() };
-        PdfCraftSettings { layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }
+        PDFgearSettings { layout, print, behavior, view, comment, signature, dock, recent, hotbar, session }
     }
 
     /// Hands the app the settings store it saves the preferences to from now on (the launch opens it).
@@ -266,7 +266,7 @@ impl PdfCraftApp {
 
     /// Applies settings the store or an import produced. A value that is absent keeps what the app
     /// has; a value out of range is clamped or refused as the dialogs would.
-    pub fn apply_settings(&mut self, s: &PdfCraftSettings) {
+    pub fn apply_settings(&mut self, s: &PDFgearSettings) {
         self.apply_hotbar(&s.hotbar);
         self.apply_dock(&s.dock);
         self.apply_recent(&s.recent);

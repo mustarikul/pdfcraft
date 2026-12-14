@@ -13,7 +13,7 @@ use craft::ui::primitives::Draw;
 use pdfcraft_render::{RenderConfig, RenderRequest, RequestKind, Tile};
 
 use super::page_box_drag::{PageBoxDrag, page_under};
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::canvas::PageXform;
 
 /// What was chosen in the menu under a copied area.
@@ -124,7 +124,7 @@ pub(crate) fn area_bar(
     choice
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Finish a Snapshot drag: copy the area `view_rect` of `page`.
     pub(crate) fn finish_marquee(&mut self, ctx: &egui::Context, index: usize, done: (usize, [f32; 4])) {
         let (page, view_rect) = done;

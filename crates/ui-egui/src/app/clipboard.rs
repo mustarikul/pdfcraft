@@ -5,10 +5,10 @@ use craft::platform::clipboard::{ClipboardImage, Flavor, HTML, RGBA8, TEXT};
 #[cfg(target_os = "linux")]
 mod wayland;
 
-use super::{CommentClip, DocId, DocView, DocumentCopyJob, PdfCraftApp, QuickTool, comments};
+use super::{CommentClip, DocId, DocView, DocumentCopyJob, PDFgearApp, QuickTool, comments};
 
 /// The browser's clipboard: a page can't read it outside a paste event, so pastes arrive as events
-/// ([`PdfCraftApp::offer_clip_content`]) and copies go out through egui's platform output, which
+/// ([`PDFgearApp::offer_clip_content`]) and copies go out through egui's platform output, which
 /// eframe's web runner hands to the page. Only text goes out; the browser takes no other flavour from
 /// a canvas app.
 #[cfg(target_arch = "wasm32")]
@@ -62,7 +62,7 @@ fn color_image(image: &ClipboardImage) -> Option<egui::ColorImage> {
     (bytes == image.rgba.len()).then(|| egui::ColorImage::from_rgba_unmultiplied(size, &image.rgba))
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Use the window's selection seat for regular clipboard transfers under Wayland.
     #[cfg(target_os = "linux")]
     pub fn use_wayland_clipboard(&mut self, ctx: &egui::Context) {
@@ -474,10 +474,10 @@ mod review_tests {
     type Writes = Arc<Mutex<Vec<Vec<Flavor>>>>;
 
     /// An app on a blank document whose clipboard is fed by paste events and records its writes.
-    fn app_with_clipboard() -> (PdfCraftApp, Writes) {
+    fn app_with_clipboard() -> (PDFgearApp, Writes) {
         let writes: Writes = Arc::default();
         let record = writes.clone();
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         app.clipboard = Clipboard::new(EventClipboard::new(
             || 0,
             move |flavors| {
@@ -494,7 +494,7 @@ mod review_tests {
     }
 
     /// One frame's paste events offered, then Paste run as its command; the images on page 1.
-    fn paste(app: &mut PdfCraftApp, events: Vec<egui::Event>) -> usize {
+    fn paste(app: &mut PDFgearApp, events: Vec<egui::Event>) -> usize {
         let mut content = craft::ui::runtime::commands::ClipContent::default();
         for event in events {
             match event {

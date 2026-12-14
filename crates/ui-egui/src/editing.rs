@@ -4,7 +4,7 @@
 use craft::behavior::edit_history::Step;
 use pdfcraft_engine::Edit;
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 mod close;
 pub(crate) mod save;
@@ -163,7 +163,7 @@ fn form_edit_pages(
     (changed_pages, unbaked)
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Apply an edit to the active document. Returns `true` on success; failures are shown.
     pub fn apply_edit(&mut self, ctx: &egui::Context, edit: Edit) -> bool {
         let Some((i, id)) = self.active_ids() else { return false };
@@ -1331,7 +1331,7 @@ fn is_form_edit(edit: &Edit) -> bool {
     )
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Carry out a Bookmarks-panel action as an undoable edit.
     pub fn bookmark_action(&mut self, ctx: &egui::Context, action: crate::panels::BmAction) {
         use crate::panels::BmAction as A;
@@ -1427,7 +1427,7 @@ impl PdfCraftApp {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Put the bookmark at `path` and its subtree on the bookmark clipboard. `Some(true)` when
     /// bookmarks nested too deep to list were left out; `None` if it could not be read (the reason
     /// is shown).
@@ -1509,16 +1509,16 @@ mod revert_draft_tests {
         }
     }
 
-    fn app() -> PdfCraftApp {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app() -> PDFgearApp {
+        let mut app = PDFgearApp::for_unit_tests();
         app.open_bytes(&egui::Context::default(), "source.pdf", None, include_bytes!("../tests/data/form.pdf").to_vec()).unwrap();
         app
     }
 
     /// `app` in a window, so its dialogs are drawn and answered by their buttons.
-    fn shown(app: PdfCraftApp) -> egui_kittest::Harness<'static, PdfCraftApp> {
+    fn shown(app: PDFgearApp) -> egui_kittest::Harness<'static, PDFgearApp> {
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             app
         });
         h.run_steps(2);
@@ -1527,18 +1527,18 @@ mod revert_draft_tests {
 
     /// Presses the button called `label` of the dialog on top (the last such node drawn: the
     /// toolbar may have one of the same name), then lets the app take the answer.
-    fn press(h: &mut egui_kittest::Harness<'static, PdfCraftApp>, label: &str) {
+    fn press(h: &mut egui_kittest::Harness<'static, PDFgearApp>, label: &str) {
         use egui_kittest::kittest::Queryable;
         h.get_all_by_label(label).last().unwrap_or_else(|| panic!("no {label:?} button on screen")).click();
         h.run_steps(3);
     }
 
     /// The text of the notices posted since the last call.
-    fn posted(app: &mut PdfCraftApp) -> String {
+    fn posted(app: &mut PDFgearApp) -> String {
         crate::notices::texts(app, &egui::Context::default()).join("; ")
     }
 
-    fn queue_draft(app: &mut PdfCraftApp, index: usize, text: &str) {
+    fn queue_draft(app: &mut PDFgearApp, index: usize, text: &str) {
         app.views[index].session.forms.focus = Some(focus(text));
         let form = app.session.get(app.views[index].id).unwrap().form.clone();
         crate::forms_ui::commit(&mut app.views[index].session, &form);
@@ -1588,7 +1588,7 @@ mod revert_draft_tests {
             return;
         }
         let mut app = app();
-        let fill = |app: &mut PdfCraftApp, text: &str| {
+        let fill = |app: &mut PDFgearApp, text: &str| {
             app.apply_edit(&egui::Context::default(), Edit::SetFieldValue { name: "name".into(), value: FieldValue::Text(text.into()) })
         };
         assert!(fill(&mut app, "张三"));
@@ -1639,7 +1639,7 @@ mod revert_draft_tests {
             let path = dir.join("source.pdf").to_string_lossy().into_owned();
             let bytes = include_bytes!("../tests/data/form.pdf").to_vec();
             std::fs::write(&path, &bytes).unwrap();
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PDFgearApp::for_unit_tests();
             app.open_bytes(&egui::Context::default(), "source.pdf", Some(path.clone()), bytes).unwrap();
             let rect = [72.0, 72.0, 272.0, 92.0];
             let mut draft = TextDraft::new(0, None, rect, "Typed".into(), default_style());
@@ -1664,7 +1664,7 @@ mod revert_draft_tests {
             press(&mut h, &save);
             assert!(h.state().views.is_empty(), "the tab closes once saved");
 
-            let mut reopened = PdfCraftApp::for_unit_tests();
+            let mut reopened = PDFgearApp::for_unit_tests();
             reopened.open_bytes(&egui::Context::default(), "source.pdf", Some(path.clone()), std::fs::read(&path).unwrap()).unwrap();
             let doc = reopened.session.get(reopened.views[0].id).unwrap();
             assert!(doc.added().iter().any(|a| matches!(&a.content, AddedContent::Text(t) if t.text == "Typed")), "quit: {quit}");
@@ -1676,11 +1676,11 @@ mod revert_draft_tests {
     /// is the saved one again, and nothing changes it after.
     #[test]
     fn revert_runs_no_exit_for_the_field_that_had_the_focus() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         app.open_bytes(&egui::Context::default(), "focus.pdf", None, pdfcraft_xfa::fixtures::shell(&pdfcraft_xfa::fixtures::focus_template()))
             .unwrap();
         let id = app.views[0].id;
-        let count = |app: &PdfCraftApp, name: &str| {
+        let count = |app: &PDFgearApp, name: &str| {
             app.session.get(id).unwrap().form.iter().find(|f| f.name == name).and_then(|f| f.value.first().cloned()).unwrap_or_default()
         };
         app.views[0].session.forms.focus = Some(Focus { name: "probe".into(), ..focus("") });
@@ -1698,10 +1698,10 @@ mod revert_draft_tests {
     /// field) runs them before anything reads the document: `hint`'s enter clears its "Type here".
     #[test]
     fn committing_the_form_runs_the_focus_scripts_of_a_move_not_yet_run() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         app.open_bytes(&egui::Context::default(), "focus.pdf", None, pdfcraft_xfa::fixtures::shell(&pdfcraft_xfa::fixtures::focus_template()))
             .unwrap();
-        let hint = |app: &PdfCraftApp| {
+        let hint = |app: &PDFgearApp| {
             app.session
                 .get(app.views[0].id)
                 .unwrap()
@@ -1744,7 +1744,7 @@ mod revert_draft_tests {
         }
         pdf.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objs.len() + 1).as_bytes());
         for (typed, shown) in [(false, "new"), (true, "typed")] {
-            let mut app = PdfCraftApp::for_unit_tests();
+            let mut app = PDFgearApp::for_unit_tests();
             app.open_bytes(&egui::Context::default(), "hot.pdf", None, pdf.clone()).unwrap();
             let hot = app.session.get(app.views[0].id).unwrap().form.iter().find(|f| f.name == "hot").unwrap().obj;
             let text = if typed { "typed" } else { "old" };

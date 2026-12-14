@@ -4,9 +4,9 @@
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::{MIN_WINDOW_SIZE, PdfCraftApp};
+use pdfcraft_ui_egui::{MIN_WINDOW_SIZE, PDFgearApp};
 
-fn harness(size: egui::Vec2) -> Harness<'static, PdfCraftApp> {
+fn harness(size: egui::Vec2) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(size).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {

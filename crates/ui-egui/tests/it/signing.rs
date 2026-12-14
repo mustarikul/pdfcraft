@@ -9,7 +9,7 @@ use egui::{Pos2, pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_engine::SignatureStatus;
-use pdfcraft_ui_egui::{PdfCraftApp, QuickTool, RightPanel, SignStep};
+use pdfcraft_ui_egui::{PDFgearApp, QuickTool, RightPanel, SignStep};
 
 const FIXTURE: &[u8] = b"%PDF-1.7
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
@@ -32,7 +32,7 @@ fn dir() -> std::path::PathBuf {
     d
 }
 
-fn harness(dir: std::path::PathBuf) -> Harness<'static, PdfCraftApp> {
+fn harness(dir: std::path::PathBuf) -> Harness<'static, PDFgearApp> {
     // Each signing asks where to save once: the file picker answers `contract_signed.pdf` in `dir`.
     let answers = std::iter::repeat_with(|| Picked::Paths(vec![dir.join("contract_signed.pdf")])).take(8);
     let files = Arc::new(ScriptedFiles::answering(answers));
@@ -50,12 +50,12 @@ fn harness(dir: std::path::PathBuf) -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
+fn at(h: &Harness<'static, PDFgearApp>, x: f32, y: f32) -> Pos2 {
     let r = h.state().views[0].page_screen_rect(0).expect("page 1 on screen");
     pos2(r.left() + x / 300.0 * r.width(), r.top() + (200.0 - y) / 200.0 * r.height())
 }
 
-fn drag(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'static, PDFgearApp>, from: Pos2, to: Pos2) {
     h.hover_at(from);
     h.run_steps(1);
     h.drag_at(from);
@@ -68,7 +68,7 @@ fn drag(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
     h.run_steps(3);
 }
 
-fn field<'a>(h: &'a Harness<'static, PdfCraftApp>, label: &'a str) -> egui_kittest::Node<'a> {
+fn field<'a>(h: &'a Harness<'static, PDFgearApp>, label: &'a str) -> egui_kittest::Node<'a> {
     h.get_all_by_label(label).last().unwrap_or_else(|| panic!("no {label:?}"))
 }
 
@@ -113,7 +113,7 @@ fn drawing_a_signature_creating_an_id_signing_and_trusting() {
     assert_trust_and_id_persist(&h);
 }
 
-fn create_signing_id(h: &mut Harness<'static, PdfCraftApp>) {
+fn create_signing_id(h: &mut Harness<'static, PDFgearApp>) {
     assert!(h.execute("sign.digital"));
     assert_eq!(h.state().quick_tool, QuickTool::SignArea { certify: false });
     let (a, b) = (at(h, 40.0, 90.0), at(h, 220.0, 40.0));
@@ -144,7 +144,7 @@ fn create_signing_id(h: &mut Harness<'static, PdfCraftApp>) {
     h.get_by_role_and_label(egui::accesskit::Role::Heading, "Sign as \"Grace Hopper\"");
 }
 
-fn sign_with_created_id(h: &mut Harness<'static, PdfCraftApp>, dir: &std::path::Path) {
+fn sign_with_created_id(h: &mut Harness<'static, PDFgearApp>, dir: &std::path::Path) {
     // A wrong password says so.
     field(h, "Digital ID password").click();
     h.run_steps(1);
@@ -176,7 +176,7 @@ fn sign_with_created_id(h: &mut Harness<'static, PdfCraftApp>, dir: &std::path::
     h.get_by_label("At least one signature has problems.");
 }
 
-fn trust_signer_and_inspect_certificate(h: &mut Harness<'static, PdfCraftApp>) {
+fn trust_signer_and_inspect_certificate(h: &mut Harness<'static, PDFgearApp>) {
     // Signatures panel: expand, trust the signer → valid. The head row is the panel list's item.
     {
         use egui::accesskit::Role;
@@ -225,7 +225,7 @@ fn trust_signer_and_inspect_certificate(h: &mut Harness<'static, PdfCraftApp>) {
     assert!(h.state().dialogs.open_dialogs().is_empty());
 }
 
-fn verify_signed_snapshot_reuse(h: &mut Harness<'static, PdfCraftApp>) {
+fn verify_signed_snapshot_reuse(h: &mut Harness<'static, PDFgearApp>) {
     // View signed version opens the bytes the signature covers as a new document.
     h.get_by_label("View signed version").click();
     h.run_steps(3);
@@ -280,7 +280,7 @@ fn verify_signed_snapshot_reuse(h: &mut Harness<'static, PdfCraftApp>) {
     }
 }
 
-fn verify_dirty_snapshot_close(h: &mut Harness<'static, PdfCraftApp>) {
+fn verify_dirty_snapshot_close(h: &mut Harness<'static, PDFgearApp>) {
     // Closing a dirty snapshot asks about saving instead of closing at once.
     h.get_by_label("View signed version").click();
     h.run_steps(3);
@@ -296,7 +296,7 @@ fn verify_dirty_snapshot_close(h: &mut Harness<'static, PdfCraftApp>) {
     assert_eq!(h.state().views.len(), 1);
 }
 
-fn assert_trust_and_id_persist(h: &Harness<'static, PdfCraftApp>) {
+fn assert_trust_and_id_persist(h: &Harness<'static, PDFgearApp>) {
     // Trusted certificates and the ID list persist.
     let saved = h.state().settings_snapshot();
     let mut fresh = crate::control::new_app();
@@ -368,7 +368,7 @@ fn save_as_keeps_a_signed_document_incremental() {
         }
     });
     h.run_steps(4);
-    let status = |h: &Harness<'static, PdfCraftApp>| {
+    let status = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().signatures.iter().find(|x| x.signed).map(|x| x.status)
     };
@@ -465,14 +465,14 @@ fn clicking_an_empty_signature_field_signs_it() {
 }
 
 /// The centre of `WITH_FIELD`'s signature field, opened as the second document.
-fn field_centre(h: &Harness<'static, PdfCraftApp>) -> Pos2 {
+fn field_centre(h: &Harness<'static, PDFgearApp>) -> Pos2 {
     let r = h.state().views[1].page_screen_rect(0).expect("on screen");
     pos2(r.left() + 150.0 / 300.0 * r.width(), r.top() + (200.0 - 50.0) / 200.0 * r.height())
 }
 
 /// Opens `WITH_FIELD` as the second document and signs its empty field with the test ID, by
 /// clicking the field.
-fn sign_the_empty_field(h: &mut Harness<'static, PdfCraftApp>) {
+fn sign_the_empty_field(h: &mut Harness<'static, PDFgearApp>) {
     let ctx_h = h.ctx.clone();
     h.state_mut().open_bytes(&ctx_h, "form.pdf", None, WITH_FIELD.to_vec()).unwrap();
     h.state_mut().active = Some(1);
@@ -506,7 +506,7 @@ fn sign_the_empty_field(h: &mut Harness<'static, PdfCraftApp>) {
 }
 
 /// Whether the page's hover tip shows and says `text`.
-fn tip_says(h: &Harness<'static, PdfCraftApp>, text: &str) -> bool {
+fn tip_says(h: &Harness<'static, PDFgearApp>, text: &str) -> bool {
     let tips: Vec<egui::Rect> = h.query_all_by_role(egui::accesskit::Role::Tooltip).map(|n| n.rect()).collect();
     h.query_all_by_label_contains(text).any(|n| tips.iter().any(|tip| tip.contains(n.rect().center())))
 }
@@ -525,7 +525,7 @@ fn a_signature_badge_says_its_verdict_with_any_tool() {
         sig.summary()
     };
     let p = field_centre(&h);
-    let hover = |h: &mut Harness<'static, PdfCraftApp>, tool: QuickTool, at: Pos2| {
+    let hover = |h: &mut Harness<'static, PDFgearApp>, tool: QuickTool, at: Pos2| {
         h.state_mut().quick_tool = tool;
         h.run_steps(4);
         h.hover_at(at);
@@ -537,7 +537,7 @@ fn a_signature_badge_says_its_verdict_with_any_tool() {
     assert_eq!(hover(&mut h, stamp, p + egui::vec2(1.0, 0.0)), (egui::CursorIcon::Crosshair, true), "so does a stamp, beside its crosshair");
 }
 
-fn open_xfa_signing_form(h: &mut Harness<'static, PdfCraftApp>) {
+fn open_xfa_signing_form(h: &mut Harness<'static, PDFgearApp>) {
     let bytes = pdfcraft_xfa::fixtures::shell(&pdfcraft_xfa::fixtures::signing_events_template());
     let ctx = h.ctx.clone();
     h.state_mut().open_bytes(&ctx, "events.pdf", None, bytes).unwrap();
@@ -557,7 +557,7 @@ fn signing_an_xfa_box_runs_its_signing_scripts_in_the_app() {
     std::fs::create_dir_all(&dir).unwrap();
     let mut h = harness(dir.clone());
     open_xfa_signing_form(&mut h);
-    let named = |h: &Harness<'static, PdfCraftApp>, n: &str| {
+    let named = |h: &Harness<'static, PDFgearApp>, n: &str| {
         let s = h.state();
         s.session.get(s.views[1].id).unwrap().form.iter().find(|f| f.name == n || f.name.ends_with(&format!(".{n}[0]"))).cloned().unwrap()
     };
@@ -612,7 +612,7 @@ fn cancelling_signing_takes_back_the_presign_scripts_changes() {
     std::fs::create_dir_all(&dir).unwrap();
     let mut h = harness(dir.clone());
     open_xfa_signing_form(&mut h);
-    let named = |h: &Harness<'static, PdfCraftApp>, n: &str| {
+    let named = |h: &Harness<'static, PDFgearApp>, n: &str| {
         let s = h.state();
         s.session.get(s.views[1].id).unwrap().form.iter().find(|f| f.name == n || f.name.ends_with(&format!(".{n}[0]"))).cloned().unwrap()
     };
@@ -638,7 +638,7 @@ fn the_fill_and_sign_signature_or_an_image_shows_in_a_digital_signature() {
     let mut h = harness(dir.clone());
     let p12 = concat!(env!("CARGO_MANIFEST_DIR"), "/../sign/tests/data/ec-p256.p12");
     let cert = pdfcraft_engine::sign::pkcs12::open(&std::fs::read(p12).unwrap(), "test").unwrap().certificate;
-    let sign_as = |h: &mut Harness<'static, PdfCraftApp>, rect: [f64; 4]| {
+    let sign_as = |h: &mut Harness<'static, PDFgearApp>, rect: [f64; 4]| {
         let ctx_h = h.ctx.clone();
         h.state_mut().start_signing(&ctx_h, 0, Some(rect), None, None);
         let entry = h.state_mut().add_digital_id(p12, &cert);
@@ -798,7 +798,7 @@ fn windows_store_identity_does_not_ask_for_a_file_password() {
     h.run_steps(3);
     h.get_by_role_and_label(egui::accesskit::Role::Dialog, "Sign as \"Store signer\"");
     assert_eq!(h.query_all_by_label("Digital ID password").count(), 0);
-    h.get_by_label("The key is in the Windows certificate store, which may ask to allow PdfCraft to use it.");
+    h.get_by_label("The key is in the Windows certificate store, which may ask to allow PDFgear to use it.");
     support::outside_menus(&h, "Sign").click();
     h.run_steps(3);
     assert!(h.state().sign_draft.is_some());

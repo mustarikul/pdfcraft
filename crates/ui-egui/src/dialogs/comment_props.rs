@@ -16,7 +16,7 @@ use craft::ui::runtime::env::UnitKind;
 use craft::ui::value_drag::SliderScale;
 use pdfcraft_engine::{BorderShape, CommentProps, Edit, LineEnding, NoteIcon};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::colour_picker::PickerHost;
 use crate::comments::{RecentColours, border_choice, fill_choice, palette};
 
@@ -328,7 +328,7 @@ fn comment_props_dialog<'b>(
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Attach file: ask for a file and attach it at `at`, on the document the pick started on.
     pub fn attach_file_comment(&mut self, page: usize, at: [f64; 2]) {
         let target = self.pick_target(self.active_ids().map(|(_, id)| id));

@@ -1,4 +1,4 @@
-//! pdfcraft-automation — agent control for PdfCraft (architecture §13).
+//! pdfcraft-automation — agent control for PDFgear (architecture §13).
 //!
 //! - **Layer:** L7. Headless: depends on the engine, never on a UI toolkit.
 //! - [`Automation`] is a tool set over an engine [`Session`]: open, inspect, render, extract and
@@ -80,7 +80,7 @@ struct OcrReview {
     pages: Vec<pdfcraft_engine::ocr::OcrPage>,
 }
 
-/// A headless PdfCraft session driven by tool calls.
+/// A headless PDFgear session driven by tool calls.
 pub struct Automation {
     session: Session,
     root: Option<PathBuf>,
