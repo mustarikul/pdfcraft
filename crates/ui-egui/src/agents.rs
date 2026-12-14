@@ -1,14 +1,14 @@
-//! Agents in the open window: while the person lets agents use PdfCraft, the window serves its
-//! control channel to agents on loopback. Without the suite's `AI-MCP` flag that is PdfCraft's own
+//! Agents in the open window: while the person lets agents use PDFgear, the window serves its
+//! control channel to agents on loopback. Without the suite's `AI-MCP` flag that is PDFgear's own
 //! consent in Preferences › AI Integrations ([`AgentPrefs::connect_agents`]); with the flag, the
 //! ArtCraft Launcher's *Settings › AI agents* switch.
 //!
 //! The switch, the control server, its token and the connection file `pdfcraft-cli mcp` finds the
 //! window by are the framework's (`craft::automation::agents::AgentSwitch` and `AgentLink`).
-//! PdfCraft supplies its agent settings (`agents.json`, [`crate::agent_settings`]), answers the
+//! PDFgear supplies its agent settings (`agents.json`, [`crate::agent_settings`]), answers the
 //! requests with its own control methods ([`crate::control`]) and holds every file they open or
 //! save to the agent folders ([`crate::agent_scope`]): those set in Preferences › AI Integrations,
-//! or `Documents/ArtCraft/Agents/PdfCraft` for an empty one. Without a folder of a kind, that kind
+//! or `Documents/ArtCraft/Agents/PDFgear` for an empty one. Without a folder of a kind, that kind
 //! of access is refused.
 
 use std::path::{Path, PathBuf};
@@ -19,15 +19,15 @@ use craft::control::agents::AgentFolders;
 use craft::ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::agent_scope::{self, Guard};
 
 pub use crate::agent_settings::{AgentPrefs, CONNECT_AGENTS, SETTINGS_FILE, read_prefs, read_settings};
 
-/// The id the ArtCraft Launcher's app list names PdfCraft by (its catalog id).
+/// The id the ArtCraft Launcher's app list names PDFgear by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "pdfcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/PdfCraft`).
-pub const APP_NAME: &str = "PdfCraft";
+/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/PDFgear`).
+pub const APP_NAME: &str = "PDFgear";
 /// The id of the Preferences page of the agent settings, and the key they sit under in its draft.
 pub const PAGE: &str = "integrations";
 /// The page's title in Preferences, as the other Craft apps name it.
@@ -68,7 +68,7 @@ pub struct Agents {
     launch: AgentLinkStatus,
     switch: AgentSwitch,
     settings: AgentSettings,
-    /// PdfCraft's own consent, which decides without the `AI-MCP` flag ([`AgentPrefs::connect_agents`]).
+    /// PDFgear's own consent, which decides without the `AI-MCP` flag ([`AgentPrefs::connect_agents`]).
     connect_agents: bool,
     save: SaveFn,
     guard_for: GuardFn,
@@ -125,19 +125,19 @@ impl Agents {
     }
 
     /// Whether agents may use the open window now: with the suite's `AI-MCP` flag the launcher's
-    /// switch, without it PdfCraft's own consent ([`AgentPrefs::connect_agents`]).
+    /// switch, without it PDFgear's own consent ([`AgentPrefs::connect_agents`]).
     pub fn allowed(&self) -> bool {
         self.switch.allows(self.connect_agents)
     }
 
-    /// The saved agent settings with PdfCraft's own consent.
+    /// The saved agent settings with PDFgear's own consent.
     pub fn prefs(&self) -> AgentPrefs {
         AgentPrefs { settings: self.settings.clone(), connect_agents: self.connect_agents }
     }
 }
 
-impl PdfCraftApp {
-    /// Lets agents into this window while the person lets them use PdfCraft ([`crate::agents`]):
+impl PDFgearApp {
+    /// Lets agents into this window while the person lets them use PDFgear ([`crate::agents`]):
     /// their requests, the input they queue and the files the window opens
     /// and saves for them stay inside the agent folders.
     pub fn with_agents(&mut self, agents: Agents) {
@@ -155,7 +155,7 @@ impl PdfCraftApp {
             return Err(format!("agents can't change the agent settings: the person sets them in Preferences › {PAGE_TITLE}"));
         }
         if agents.link.is_none() {
-            return Err("the agent settings can't be changed while PdfCraft runs with --control; change them in a run without it".into());
+            return Err("the agent settings can't be changed while PDFgear runs with --control; change them in a run without it".into());
         }
         if prefs.settings.control_port > u32::from(u16::MAX) {
             return Err(format!("the control port must be 0 to {}, not {}", u16::MAX, prefs.settings.control_port));
@@ -185,7 +185,7 @@ impl PdfCraftApp {
 /// Once a frame, before the control requests are answered: brings the link in line with the
 /// launcher's switch and the saved settings. The control server starts, moves or stops; while it
 /// runs, its requests are the window's control channel and run inside the agent folders.
-pub(crate) fn sync(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn sync(app: &mut PDFgearApp, ctx: &egui::Context) {
     let Some(agents) = app.agents.as_mut() else { return };
     let allowed = agents.allowed();
     let Some(link) = agents.link.as_mut() else { return };
@@ -229,7 +229,7 @@ pub(crate) fn sync(app: &mut PdfCraftApp, ctx: &egui::Context) {
 pub const BOUND_CALL: &str = "agents.call";
 
 /// The method and params of an `agents.call` whose folders still hold; `Err` says why not.
-pub(crate) fn bound_request(app: &PdfCraftApp, params: &Value) -> Result<(String, Value), String> {
+pub(crate) fn bound_request(app: &PDFgearApp, params: &Value) -> Result<(String, Value), String> {
     let method = params.get("method").and_then(Value::as_str).ok_or("agents.call needs a method")?;
     if method == BOUND_CALL {
         return Err("agents.call can't call itself".into());
@@ -248,7 +248,7 @@ pub(crate) fn bound_request(app: &PdfCraftApp, params: &Value) -> Result<(String
     let held = app.agent_folders.as_ref().is_some_and(|now| same(&read, &now.read) && same(&write, &now.write));
     if !held {
         return Err(
-            "the agent folders in PdfCraft's Preferences › AI Integrations changed; nothing was done: check agent_folders and try again".into()
+            "the agent folders in PDFgear's Preferences › AI Integrations changed; nothing was done: check agent_folders and try again".into()
         );
     }
     Ok((method.to_owned(), params.get("params").cloned().unwrap_or_else(|| json!({}))))
@@ -267,9 +267,9 @@ mod tests {
 
     use super::*;
 
-    /// An app whose agent settings live in `dir`, PdfCraft's own consent off, without the flag.
-    fn app(dir: &Path) -> PdfCraftApp {
-        let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "test" }).build();
+    /// An app whose agent settings live in `dir`, PDFgear's own consent off, without the flag.
+    fn app(dir: &Path) -> PDFgearApp {
+        let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "test" }).build();
         let services = crate::AppServices::new(
             Wake::none(),
             craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new()),
@@ -278,16 +278,16 @@ mod tests {
             FileIntake::new(Wake::none()).0,
             FileWatch::new(Wake::none()).inline(),
         );
-        let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+        let mut app = PDFgearApp::with_host(Arc::new(host), services);
         let save_dir = dir.to_path_buf();
         let save: SaveFn = Box::new(move |prefs| write_settings(&save_dir, prefs).map_err(|e| e.to_string()));
         let guard_for: GuardFn = Box::new(|_| Ok(agent_scope::deny_all()));
-        let agents = Agents::new(dir.to_path_buf(), "PdfCraft test".into(), AgentSwitch::fixed(false, false), read_prefs(dir), save, guard_for);
+        let agents = Agents::new(dir.to_path_buf(), "PDFgear test".into(), AgentSwitch::fixed(false, false), read_prefs(dir), save, guard_for);
         app.with_agents(agents);
         app
     }
 
-    fn consent(app: &PdfCraftApp, dir: &Path) -> (bool, bool) {
+    fn consent(app: &PDFgearApp, dir: &Path) -> (bool, bool) {
         (app.agents_page_state().unwrap().0.connect_agents, read_prefs(dir).connect_agents)
     }
 

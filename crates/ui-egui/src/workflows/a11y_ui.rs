@@ -27,7 +27,7 @@ use pdfcraft_cos::ObjRef;
 use pdfcraft_engine::DocId;
 use pdfcraft_engine::a11y::{Category, Figure, Options, Report, Rule, Status};
 
-use crate::{PdfCraftApp, PropsTab, RightPanel};
+use crate::{PDFgearApp, PropsTab, RightPanel};
 
 /// The options dialog's settings (kept for the session, like Acrobat's).
 #[derive(Clone, Debug, PartialEq)]
@@ -173,7 +173,7 @@ fn options_dialog(fields: &mut DialogFields, pages: usize, current: usize) -> Pa
 }
 
 /// Opens the Accessibility Checker Options dialog over the saved options.
-pub(crate) fn open_a11y_options(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn open_a11y_options(app: &mut PDFgearApp, ctx: &egui::Context) {
     let Some((index, id)) = app.active_ids() else { return };
     let Some(doc) = app.session.get(id) else { return };
     let pages = doc.info.pages.len().max(1);
@@ -183,7 +183,7 @@ pub(crate) fn open_a11y_options(app: &mut PdfCraftApp, ctx: &egui::Context) {
 }
 
 /// What the dialogs of this module answered: called once a pass, after the host ran.
-pub(crate) fn pass(ctx: &egui::Context, app: &mut PdfCraftApp) {
+pub(crate) fn pass(ctx: &egui::Context, app: &mut PDFgearApp) {
     if let Some(DialogResult::Ok(result)) = app.dialogs.take_by_id::<HostedParamDialog>(dialog_id("a11y.options")) {
         let Some((_, id)) = app.active_ids() else { return };
         let pages = app.session.get(id).map_or(1, |d| d.info.pages.len().max(1));
@@ -488,7 +488,7 @@ pub(crate) fn panel(ui: &mut Ui, state: &mut A11yState, doc: DocId) -> Option<Pa
     action
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Prepare for accessibility ▸ Find untagged content.
     pub(crate) fn find_untagged_content(&mut self) {
         let Some((_, id)) = self.active_ids() else { return };
@@ -802,7 +802,7 @@ impl StackDialog for AltTextDialog {
 }
 
 /// Opens Set Alternate Text over the figures of the active document, or says it has none.
-pub(crate) fn open_alt_text(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn open_alt_text(app: &mut PDFgearApp, ctx: &egui::Context) {
     let Some((_, id)) = app.active_ids() else { return };
     let Some(doc) = app.session.get(id) else { return };
     let figures = doc.figures();
@@ -829,7 +829,7 @@ pub(crate) fn open_alt_text(app: &mut PdfCraftApp, ctx: &egui::Context) {
     let _ = app.dialogs.open_unless_open_in(ctx, dialog);
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Prepare for accessibility ▸ Tag form fields.
     pub(crate) fn autotag_form_fields(&mut self, ctx: &egui::Context) {
         self.apply_edit(ctx, pdfcraft_engine::Edit::AutoTagFormFields);

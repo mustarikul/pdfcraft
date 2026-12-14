@@ -11,7 +11,7 @@ use craft::ui::dialog::dialog_id;
 use craft::ui::patterns::form_dialogs::HostedParamDialog;
 use egui_kittest::Harness;
 use pdfcraft_engine::{Edit, NewAnnotation, NoteIcon, Session, Shape, Style};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 /// A two-page PDF: page 1 a grey scan with a darker gutter and text bars (and a sticky note),
 /// page 2 the same scan again.
@@ -33,7 +33,7 @@ fn scan() -> Vec<u8> {
 }
 
 /// The scan open in an app whose jobs wait until `run_jobs` runs them.
-fn harness() -> (Harness<'static, PdfCraftApp>, Arc<ManualJobs>) {
+fn harness() -> (Harness<'static, PDFgearApp>, Arc<ManualJobs>) {
     let (app, jobs) = crate::control::app_with_manual_jobs();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -49,7 +49,7 @@ fn harness() -> (Harness<'static, PdfCraftApp>, Arc<ManualJobs>) {
 }
 
 /// Runs the host's queued jobs, then lets the app poll them.
-fn run_jobs(h: &mut Harness<'static, PdfCraftApp>, jobs: &ManualJobs) {
+fn run_jobs(h: &mut Harness<'static, PDFgearApp>, jobs: &ManualJobs) {
     jobs.run_all();
     h.run_steps(3);
 }

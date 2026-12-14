@@ -4,13 +4,13 @@ use std::sync::Arc;
 
 use craft::host::{ManualJobs, Picked, ScriptedFiles};
 use egui_kittest::Harness;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 use crate::support;
 use crate::support::AppHarness as _;
 
 /// A harness whose jobs wait until the test steps them, with a document open and the answer to Reduce's "where to save" given.
-fn held() -> (Arc<ManualJobs>, Harness<'static, PdfCraftApp>) {
+fn held() -> (Arc<ManualJobs>, Harness<'static, PDFgearApp>) {
     let jobs = Arc::new(ManualJobs::new());
     let queue = jobs.clone();
     let out = std::env::temp_dir().join(format!("pdfcraft-optimize-held-{}.pdf", std::process::id()));

@@ -65,15 +65,15 @@ pub(crate) fn undrawable_message(c: char) -> String {
     )
 }
 
-/// The warning after an edit that saved text its font can't draw: PdfCraft drew `?` for it (a form
+/// The warning after an edit that saved text its font can't draw: PDFgear drew `?` for it (a form
 /// field, which other viewers redraw from its value, or a comment, where the `?` shows everywhere).
 pub(crate) fn undrawn_message(n: &pdfcraft_engine::TextNotice) -> String {
     let template = if n.redrawn_elsewhere {
         tl!(
-            "This field's font can't draw “{c}” ({code}), so PdfCraft shows ? in its place. The value is saved, and other PDF viewers redraw the field from it."
+            "This field's font can't draw “{c}” ({code}), so PDFgear shows ? in its place. The value is saved, and other PDF viewers redraw the field from it."
         )
     } else {
-        tl!("The fonts PdfCraft writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.")
+        tl!("The fonts PDFgear writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.")
     };
     crate::i18n::fmt(template, &[("c", &n.ch.to_string()), ("code", &format!("U+{:04X}", u32::from(n.ch)))])
 }
@@ -1217,7 +1217,7 @@ pub(crate) fn hint(ui: &mut egui::Ui) {
     .show(ui);
 }
 
-impl crate::PdfCraftApp {
+impl crate::PDFgearApp {
     /// Pick an image file for the active document, read it, and call `then` with its name and
     /// bytes on the frame the answer arrives, and only if that document is still the active one.
     #[cfg(not(target_arch = "wasm32"))]
@@ -1719,11 +1719,11 @@ mod tests {
 
     use super::*;
 
-    // PLAN: these fixtures still build `PdfCraftApp::for_unit_tests()`; moving them onto `with_host` with an
+    // PLAN: these fixtures still build `PDFgearApp::for_unit_tests()`; moving them onto `with_host` with an
     // `EventClipboard` needs the test host recipe (`AppServices::new` arguments), which no owner set provides yet (pdf-hub-w1).
     #[test]
     fn delivered_pixels_are_bounded_before_cache_or_document_changes() {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PDFgearApp::for_unit_tests();
         app.create_blank();
         app.last_copied_image = Some((1, 1, vec![0, 255, 0, 255]));
         let before = app.last_copied_image.clone();
@@ -1738,7 +1738,7 @@ mod tests {
 
     #[test]
     fn delivered_pixels_keep_unpremultiplied_alpha() {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PDFgearApp::for_unit_tests();
         app.create_blank();
         let image = egui::ColorImage::from_rgba_unmultiplied([1, 1], &[255, 0, 0, 128]);
         assert!(app.paste_received_image(&egui::Context::default(), 0, &image));
@@ -1747,7 +1747,7 @@ mod tests {
 
     #[test]
     fn review_web_can_paste_an_internal_image_without_a_native_clipboard() {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PDFgearApp::for_unit_tests();
         app.create_blank();
         app.last_copied_image = Some((1, 1, vec![255, 0, 0, 255]));
         assert!(app.paste_image_with_system(&egui::Context::default(), 0, None, None, None, false, None));
@@ -1757,7 +1757,7 @@ mod tests {
 
     #[test]
     fn review_system_without_supported_formats_does_not_paste_a_cached_image() {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PDFgearApp::for_unit_tests();
         app.create_blank();
         app.last_copied_image = Some((1, 1, vec![255, 0, 0, 255]));
         assert!(!app.paste_image_with_system(&egui::Context::default(), 0, None, None, None, true, None));
@@ -1765,7 +1765,7 @@ mod tests {
 
     #[test]
     fn review_cut_checks_modify_permission_before_writing_the_clipboard() {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PDFgearApp::for_unit_tests();
         app.create_blank();
         let png = crate::create_ui::png_from_rgba(1, 1, &[255, 0, 0, 255]).unwrap();
         app.add_image(&egui::Context::default(), "test.png".into(), png);
@@ -1780,7 +1780,7 @@ mod tests {
         );
         let id = app.active_ids().unwrap().1;
         let bytes = app.session.save_bytes(id).unwrap();
-        let mut locked = crate::PdfCraftApp::for_unit_tests();
+        let mut locked = crate::PDFgearApp::for_unit_tests();
         locked.open_bytes(&egui::Context::default(), "locked.pdf", None, bytes.as_ref().clone()).unwrap();
         assert!(!locked.session.get(locked.active_ids().unwrap().1).unwrap().allows_modification());
         locked.last_copied_image = Some((1, 1, vec![0, 255, 0, 255]));
@@ -1791,7 +1791,7 @@ mod tests {
 
     #[test]
     fn system_text_prevents_context_menu_paste_of_a_cached_image() {
-        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let mut app = crate::PDFgearApp::for_unit_tests();
         app.create_blank();
         let id = app.active_ids().unwrap().1;
         app.last_copied_image = Some((1, 1, vec![255, 0, 0, 255]));
@@ -1836,7 +1836,7 @@ mod tests {
         }
         let img = pdfcraft_engine::AddedImage::new([0.0, 0.0, 100.0, 50.0], pdfcraft_cos::ObjRef::new(7, 0));
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(400.0, 400.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             PanelApp { img, out: None }
         });
         h.run_steps(3);

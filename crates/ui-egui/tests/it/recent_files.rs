@@ -3,20 +3,20 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-// PLAN: assumed `pdfcraft_ui_egui::settings::import_json(&str) -> (PdfCraftSettings, Vec<SectionError>)` (pdf-shell-w9)
+// PLAN: assumed `pdfcraft_ui_egui::settings::import_json(&str) -> (PDFgearSettings, Vec<SectionError>)` (pdf-shell-w9)
 use pdfcraft_ui_egui::settings::import_json;
-use pdfcraft_ui_egui::{PdfCraftApp, RecentFile};
+use pdfcraft_ui_egui::{PDFgearApp, RecentFile};
 
 use crate::support;
 use crate::support::AppHarness as _;
 
 /// Settings as a settings file gives them, read the way the app reads them.
-fn restore(app: &mut PdfCraftApp, json: &str) {
+fn restore(app: &mut PDFgearApp, json: &str) {
     app.apply_settings(&import_json(json).0);
 }
 
 /// The recent list the app would write to its settings.
-fn saved_recent(app: &PdfCraftApp) -> Vec<RecentFile> {
+fn saved_recent(app: &PDFgearApp) -> Vec<RecentFile> {
     app.settings_snapshot().recent.recent.as_deref().map(|text| serde_json::from_str(text).expect("the saved list reads back")).unwrap_or_default()
 }
 
@@ -26,11 +26,11 @@ fn recent_file(name: &str) -> RecentFile {
     RecentFile { name: name.into(), path: format!("/nowhere/{name}"), pages: 1, size: 0 }
 }
 
-fn names(app: &PdfCraftApp) -> Vec<&str> {
+fn names(app: &PDFgearApp) -> Vec<&str> {
     app.recent.iter().map(|r| r.name.as_str()).collect()
 }
 
-fn app_with(files: &[&str]) -> PdfCraftApp {
+fn app_with(files: &[&str]) -> PDFgearApp {
     let mut app = crate::control::new_app();
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.recent.extend(files.iter().map(|n| recent_file(n)));
@@ -38,7 +38,7 @@ fn app_with(files: &[&str]) -> PdfCraftApp {
 }
 
 /// Tall enough that the whole of Home is on screen without scrolling.
-fn harness(limit: usize, files: &[&str]) -> Harness<'static, PdfCraftApp> {
+fn harness(limit: usize, files: &[&str]) -> Harness<'static, PDFgearApp> {
     let files: Vec<String> = files.iter().map(ToString::to_string).collect();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1600.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -53,7 +53,7 @@ fn harness(limit: usize, files: &[&str]) -> Harness<'static, PdfCraftApp> {
 }
 
 /// Open a document with a file behind it, as a file on disk is recorded.
-fn open(app: &mut PdfCraftApp, name: &str) {
+fn open(app: &mut PDFgearApp, name: &str) {
     app.open_bytes(&egui::Context::default(), name, Some(format!("/nowhere/{name}")), PDF.to_vec()).unwrap();
 }
 
@@ -82,15 +82,15 @@ fn at_zero_opening_a_file_records_nothing() {
 fn at_zero_home_has_no_recent_section() {
     let h = harness(0, &[]);
     assert!(h.query_by_label("Recent").is_none(), "no heading");
-    assert!(h.query_by_label_contains("Files you open in PdfCraft appear here").is_none(), "and no promise of a list");
-    h.get_by_label_contains("PdfCraft works offline");
+    assert!(h.query_by_label_contains("Files you open in PDFgear appear here").is_none(), "and no promise of a list");
+    h.get_by_label_contains("PDFgear works offline");
 }
 
 #[test]
 fn above_zero_an_empty_list_still_says_what_it_is_for() {
     let h = harness(1, &[]);
     h.get_by_role_and_label(egui::accesskit::Role::Heading, "Recent");
-    h.get_by_label_contains("Files you open in PdfCraft appear here");
+    h.get_by_label_contains("Files you open in PDFgear appear here");
 }
 
 #[test]
@@ -121,7 +121,7 @@ fn the_longest_list_scrolls_in_the_smallest_window_down_to_clear() {
     support::open_menu(&mut h, "File");
     support::menu_row(&h, "Open Recent").hover();
     h.run_steps(3);
-    let foot = |h: &Harness<'static, PdfCraftApp>| support::menu_row(h, "Clear Recent Files").rect().max.y;
+    let foot = |h: &Harness<'static, PDFgearApp>| support::menu_row(h, "Clear Recent Files").rect().max.y;
     assert!(foot(&h) > 520.0, "fifty rows run past the smallest window");
     support::menu_row(&h, "1.pdf").hover();
     h.run_steps(2);

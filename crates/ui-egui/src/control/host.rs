@@ -5,7 +5,7 @@ use super::Value;
 /// The side of the Combine thumbnails `ui.state` reports the state of, in points.
 const STATE_THUMB_SIDE: f32 = 160.0;
 
-impl crate::PdfCraftApp {
+impl crate::PDFgearApp {
     /// The captured content and the target of synthetic input: active document and open
     /// dialog/prompt, never keyboard focus (the framework withdraws injected input itself when the
     /// focus moves).

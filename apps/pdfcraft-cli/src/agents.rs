@@ -1,22 +1,22 @@
 //! Agents in the open window: the CLI's side of the ArtCraft Launcher's switch.
 //!
-//! While the launcher's *Settings › AI agents* switch names PdfCraft (behind the suite's `AI-MCP`
+//! While the launcher's *Settings › AI agents* switch names PDFgear (behind the suite's `AI-MCP`
 //! flag), the desktop app serves its control channel on loopback and publishes where in its
 //! settings folder (`craft::automation::agents::AgentLink`, `pdfcraft_ui_egui::agents`). Plain
 //! `pdfcraft-cli mcp` reads that file on every call ([`LiveSessions`], over the shared
 //! `craft::control::agents::Live`), so an MCP client's configuration holds no port and no token,
 //! and the app may start, quit or move to another port while the client stays connected. Adding
-//! PdfCraft to MCP clients is the launcher's job (one entry for every Craft app); PdfCraft writes
+//! PDFgear to MCP clients is the launcher's job (one entry for every Craft app); PDFgear writes
 //! no client configuration.
 //!
 //! The window answers its `ui.*` control methods, which the `ui_*` tools and `control_call`
-//! reach. PdfCraft's document tools don't run in the window yet: while the window is the route
+//! reach. PDFgear's document tools don't run in the window yet: while the window is the route
 //! they run in a session of this command's own, held to the agent folders, and `ui_open` shows a
 //! saved result in the window. Without the window (the person doesn't let agents in, or the app
 //! is closed and the closed-app choice says so) every call runs in a session without a window, as
 //! `mcp` always worked.
 //!
-//! What is PdfCraft's here: its launcher id, its window client ([`Window`], which makes the app
+//! What is PDFgear's here: its launcher id, its window client ([`Window`], which makes the app
 //! prove it holds the token before the client proves it holds it too), its tools for the window
 //! and its sessions (an [`Automation`] with the agent folders as automation roots).
 
@@ -43,10 +43,10 @@ mod agent_settings;
 
 pub use agent_settings::{read_prefs, read_settings};
 
-/// The id the ArtCraft Launcher's app list names PdfCraft by (its catalog id).
+/// The id the ArtCraft Launcher's app list names PDFgear by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "pdfcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/PdfCraft`).
-pub const APP_NAME: &str = "PdfCraft";
+/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/PDFgear`).
+pub const APP_NAME: &str = "PDFgear";
 /// The desktop app's file name beside the CLI (without `.exe`).
 pub const APP_EXE: &str = "pdfcraft";
 
@@ -55,8 +55,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// The longest reply line read from the window: the server's own cap and the line's framing.
 const MAX_REPLY_BYTES: u64 = MAX_RESPONSE_BYTES as u64 + 1024;
 
-/// Whether the person lets agents use PdfCraft now: with the suite's `AI-MCP` flag, the
-/// launcher's switch; without it, PdfCraft's own consent `connect_agents` (*Let AI agents use this
+/// Whether the person lets agents use PDFgear now: with the suite's `AI-MCP` flag, the
+/// launcher's switch; without it, PDFgear's own consent `connect_agents` (*Let AI agents use this
 /// window* in Preferences › AI Integrations, `agent_settings::AgentPrefs`).
 pub fn allowed_now(connect_agents: bool) -> bool {
     shared::agents_allowed(shared::mcp_flag(), shared::launcher_allows(LAUNCHER_APP_ID), connect_agents)
@@ -64,12 +64,12 @@ pub fn allowed_now(connect_agents: bool) -> bool {
 
 /// The desktop app's settings folder, chosen the way the app chooses it (`PDFCRAFT_CONFIG_DIR`, a
 /// portable data folder beside the executables, else the platform's folder): the same names as
-/// `pdfcraft_ui_egui::settings::PdfCraftSettings`. `None` when there is none (an empty
+/// `pdfcraft_ui_egui::settings::PDFgearSettings`. `None` when there is none (an empty
 /// `PDFCRAFT_CONFIG_DIR`, no home folder).
 pub fn settings_dir() -> Option<PathBuf> {
     use craft::settings::paths::{self, Portable, Probe};
-    let portable = Portable { markers: &["portable.txt", "PdfCraft.portable"], dir: "PdfCraftData" };
-    paths::resolve_named("pdfcraft", "PdfCraft", &portable, &craft::settings::Location::Auto, &Probe::default()).dir
+    let portable = Portable { markers: &["portable.txt", "PDFgear.portable"], dir: "PDFgearData" };
+    paths::resolve_named("pdfcraft", "PDFgear", &portable, &craft::settings::Location::Auto, &Probe::default()).dir
 }
 
 // ---- The open window ---------------------------------------------------------------------------
@@ -107,10 +107,10 @@ impl Window {
             return Err(format!("{} answered the challenge without a proof; the agent token was not used", self.addr));
         };
         if !security::proof_matches(&self.token, ProofRole::Server, &client_nonce, &server_nonce, &server_proof) {
-            return Err(format!("{} could not prove it holds PdfCraft's agent token; nothing was sent to it", self.addr));
+            return Err(format!("{} could not prove it holds PDFgear's agent token; nothing was sent to it", self.addr));
         }
         let proof = security::handshake_proof(&self.token, ProofRole::Client, &client_nonce, &server_nonce).map_err(|e| e.to_string())?;
-        round_trip(&mut conn, 0, security::AUTH_METHOD, json!({"proof": proof}))?.map_err(|e| format!("PdfCraft refused the agent token: {e}"))?;
+        round_trip(&mut conn, 0, security::AUTH_METHOD, json!({"proof": proof}))?.map_err(|e| format!("PDFgear refused the agent token: {e}"))?;
         self.conn = Some(conn);
         Ok(())
     }
@@ -119,7 +119,7 @@ impl Window {
     /// have run); the next call reconnects.
     pub fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         if self.conn.is_none() {
-            self.connect().map_err(|e| format!("the PdfCraft window is not reachable: {e}; `{method}`: nothing was sent"))?;
+            self.connect().map_err(|e| format!("the PDFgear window is not reachable: {e}; `{method}`: nothing was sent"))?;
         }
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1).max(1);
@@ -128,7 +128,7 @@ impl Window {
             Ok(answer) => answer,
             Err(e) => {
                 self.conn = None;
-                Err(format!("lost the connection to the PdfCraft window ({e}); `{method}` may or may not have run: check the window before retrying"))
+                Err(format!("lost the connection to the PDFgear window ({e}); `{method}` may or may not have run: check the window before retrying"))
             }
         }
     }
@@ -200,24 +200,24 @@ fn tool_entries() -> Vec<Value> {
         json!({"name": FOLDERS_TOOL, "title": "Agent folders", "description": FOLDERS_TOOL_DESCRIPTION,
             "inputSchema": object(json!({}), vec![]), "annotations": read_only("Agent folders")}),
         json!({"name": "ui_state", "title": "Window state",
-            "description": "The open PdfCraft window: its documents (name, path, page count, dirty), the active document, page and zoom, mode, panels, open dialog and notices. Needs the open window, with AI agents let in (Preferences › AI Integrations › Let AI agents use this window; with the suite's AI-MCP flag, ArtCraft Launcher › Settings › AI agents).",
+            "description": "The open PDFgear window: its documents (name, path, page count, dirty), the active document, page and zoom, mode, panels, open dialog and notices. Needs the open window, with AI agents let in (Preferences › AI Integrations › Let AI agents use this window; with the suite's AI-MCP flag, ArtCraft Launcher › Settings › AI agents).",
             "inputSchema": object(json!({}), vec![]), "annotations": read_only("Window state")}),
         json!({"name": "ui_inspect", "title": "Window controls",
-            "description": "The controls of the open PdfCraft window in tree order: id, role, label, value, rect (points), enabled, toggled, focused. Filter by query (words in the label), role or focused; limit caps the list. Needs the open window.",
+            "description": "The controls of the open PDFgear window in tree order: id, role, label, value, rect (points), enabled, toggled, focused. Filter by query (words in the label), role or focused; limit caps the list. Needs the open window.",
             "inputSchema": object(json!({"query": {"type": "string"}, "role": {"type": "string"}, "focused": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1}}), vec![]),
             "annotations": read_only("Window controls")}),
         json!({"name": "ui_screenshot", "title": "Window screenshot",
-            "description": "A PNG of the open PdfCraft window, or of region {x, y, width, height} in points. Needs the open window.",
+            "description": "A PNG of the open PDFgear window, or of region {x, y, width, height} in points. Needs the open window.",
             "inputSchema": object(json!({"region": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "width": {"type": "number"}, "height": {"type": "number"}}}}), vec![]),
             "annotations": read_only("Window screenshot")}),
         json!({"name": "ui_open", "title": "Open in the window",
-            "description": "Opens a file in the open PdfCraft window, as the person would. The file must be in the agent read folder (agent_folders). Needs the open window.",
+            "description": "Opens a file in the open PDFgear window, as the person would. The file must be in the agent read folder (agent_folders). Needs the open window.",
             "inputSchema": object(json!({"path": {"type": "string"}}), vec!["path"]), "annotations": acting("Open in the window")}),
         json!({"name": "ui_command", "title": "Run a window command",
-            "description": "Runs a PdfCraft menu command by id in the open window, as the menu would (control_call with method ui.commands lists the ids and whether each can run now). Needs the open window.",
+            "description": "Runs a PDFgear menu command by id in the open window, as the menu would (control_call with method ui.commands lists the ids and whether each can run now). Needs the open window.",
             "inputSchema": object(json!({"id": {"type": "string"}}), vec!["id"]), "annotations": acting("Run a window command")}),
         json!({"name": "control_call", "title": "Window control method",
-            "description": "Calls any method of the open PdfCraft window's control channel with raw params: ui.click, ui.key, ui.type, ui.set, ui.dialog.*, ui.pick, ui.commands, ui.quit and the others the automation README lists. Files stay inside the agent folders. Needs the open window.",
+            "description": "Calls any method of the open PDFgear window's control channel with raw params: ui.click, ui.key, ui.type, ui.set, ui.dialog.*, ui.pick, ui.commands, ui.quit and the others the automation README lists. Files stay inside the agent folders. Needs the open window.",
             "inputSchema": object(json!({"method": {"type": "string"}, "params": {"type": "object"}}), vec!["method"]), "annotations": acting("Window control method")}),
     ]
 }
@@ -289,7 +289,7 @@ fn roots_for(folders: &AgentFolders, confine: bool) -> Result<Option<Arc<Automat
     let roots = AutomationRoots::new(folders.read.as_deref(), folders.write.as_deref())?;
     if roots.is_none() && confine {
         return Err(
-            "there is no agent folder (Documents/ArtCraft/Agents/PdfCraft could not be made, and none is set in Preferences › AI Integrations)"
+            "there is no agent folder (Documents/ArtCraft/Agents/PDFgear could not be made, and none is set in Preferences › AI Integrations)"
                 .into(),
         );
     }
@@ -428,7 +428,7 @@ impl LiveSessions {
             return Ok(());
         }
         Err(
-            "this command was started with folders of its own (--automation-read-root/--automation-write-root), and the PdfCraft window holds agents to the agent folders of its Preferences › AI Integrations instead, so the window tools are off: start the command without those flags, or set the same folders there. The document tools work."
+            "this command was started with folders of its own (--automation-read-root/--automation-write-root), and the PDFgear window holds agents to the agent folders of its Preferences › AI Integrations instead, so the window tools are off: start the command without those flags, or set the same folders there. The document tools work."
                 .into(),
         )
     }
@@ -443,7 +443,7 @@ impl Sessions for LiveSessions {
                 if self.session.is_some() && self.applied.as_ref().is_some_and(|(kept, confined)| *confined && *kept == folders) {
                     return self.session.as_mut().ok_or_else(|| "no session".to_string());
                 }
-                let roots = roots_for(&folders, true).map_err(|e| format!("PdfCraft's agent folders can't be used: {e}"))?;
+                let roots = roots_for(&folders, true).map_err(|e| format!("PDFgear's agent folders can't be used: {e}"))?;
                 (folders, roots)
             }
         };
@@ -499,7 +499,7 @@ impl Sessions for LiveSessions {
             match self.live.resolve()? {
                 Route::Window(window) => window_content(window.lock().unwrap_or_else(PoisonError::into_inner).call(&method, params)?),
                 Route::Headless(_) => Err(format!(
-                    "{name} needs the open PdfCraft window, and this session works without one: open PdfCraft with AI agents let in (Preferences › AI Integrations › Let AI agents use this window; with the suite's AI-MCP flag, ArtCraft Launcher › Settings › AI agents). The document tools work here."
+                    "{name} needs the open PDFgear window, and this session works without one: open PDFgear with AI agents let in (Preferences › AI Integrations › Let AI agents use this window; with the suite's AI-MCP flag, ArtCraft Launcher › Settings › AI agents). The document tools work here."
                 )),
             }
         }))
@@ -507,7 +507,7 @@ impl Sessions for LiveSessions {
 
     fn instructions(&self) -> Option<&str> {
         Some(
-            "While PdfCraft's window is open and AI agents may use it (Preferences › AI Integrations › Let AI agents use this window; with the suite's AI-MCP flag, ArtCraft Launcher › Settings › AI agents), ui_state, ui_inspect, \
+            "While PDFgear's window is open and AI agents may use it (Preferences › AI Integrations › Let AI agents use this window; with the suite's AI-MCP flag, ArtCraft Launcher › Settings › AI agents), ui_state, ui_inspect, \
              ui_screenshot, ui_open, ui_command and control_call drive that window. The document tools work on documents this session \
              opens itself, not on the window's tabs: open and save files in the folders agent_folders names, and show a saved result in \
              the window with ui_open.",

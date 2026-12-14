@@ -12,7 +12,7 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_engine::Edit;
-use pdfcraft_ui_egui::{AppServices, PdfCraftApp};
+use pdfcraft_ui_egui::{AppServices, PDFgearApp};
 
 fn fixture(n: usize) -> Vec<u8> {
     let mut objs: Vec<String> = vec!["<< /Type /Catalog /Pages 2 0 R >>".into()];
@@ -65,10 +65,10 @@ struct Rig {
 }
 
 /// An app with recovery in `dir`, built through the host the way the application builds it.
-fn new_app(dir: &Path) -> (PdfCraftApp, Rig) {
+fn new_app(dir: &Path) -> (PDFgearApp, Rig) {
     let files = Arc::new(ScriptedFiles::new());
     let jobs = Arc::new(ManualJobs::new());
-    let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+    let info = AppInfo { id: "pdfcraft", name: "PDFgear", version: env!("CARGO_PKG_VERSION") };
     let host = Host::builder(info).jobs(jobs.clone()).files(files.clone()).build();
     let wake = Wake::none();
     let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new());
@@ -76,12 +76,12 @@ fn new_app(dir: &Path) -> (PdfCraftApp, Rig) {
     let watch = craft::platform::watch::FileWatch::new(wake.clone());
     // A recovery folder turns autosave and recovery on.
     let services = AppServices::new(wake, clipboard, Some(dir.to_path_buf()), None, intake, watch);
-    let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+    let mut app = PDFgearApp::with_host(Arc::new(host), services);
     app.set_option(&egui::Context::default(), "language", "en").unwrap();
     (app, Rig { files, jobs })
 }
 
-fn harness_of(app: PdfCraftApp) -> Harness<'static, PdfCraftApp> {
+fn harness_of(app: PDFgearApp) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         app
@@ -91,7 +91,7 @@ fn harness_of(app: PdfCraftApp) -> Harness<'static, PdfCraftApp> {
 }
 
 /// Steps the harness, running the background jobs, until `done` holds.
-fn settle(h: &mut Harness<'static, PdfCraftApp>, rig: &Rig, what: &str, done: impl Fn(&PdfCraftApp) -> bool) {
+fn settle(h: &mut Harness<'static, PDFgearApp>, rig: &Rig, what: &str, done: impl Fn(&PDFgearApp) -> bool) {
     for _ in 0..400 {
         rig.jobs.run_all();
         h.step();
@@ -292,7 +292,7 @@ fn encrypted(bytes: Vec<u8>, password: &str) -> Vec<u8> {
 }
 
 /// Types `password` into the password prompt and submits it.
-fn type_password(h: &mut Harness<'static, PdfCraftApp>, password: &str) {
+fn type_password(h: &mut Harness<'static, PDFgearApp>, password: &str) {
     // The prompt is laid out in the pass after the one that set it.
     for _ in 0..10 {
         if h.query_by_role_and_label(Role::PasswordInput, "Password").is_some() {

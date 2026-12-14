@@ -1,6 +1,6 @@
 //! Native launch arguments and per-file view overrides (#1354).
 use craft::pages::PageDisplay;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 #[derive(Default)]
 pub(super) struct Arguments {
@@ -22,7 +22,7 @@ pub(super) struct Arguments {
 }
 
 impl Arguments {
-    /// Whether the files may go to a running PdfCraft. A launch with a control port keeps its own
+    /// Whether the files may go to a running PDFgear. A launch with a control port keeps its own
     /// window: the channel it was asked to open belongs to this process.
     pub fn may_hand_off(&self) -> bool {
         !self.new_window && !self.files.is_empty() && self.options.is_empty() && self.control_port.is_none() && !self.create_images && !self.two_paged
@@ -59,8 +59,8 @@ impl Arguments {
                 "--control-token" => parsed.control_token = args.next(),
                 "--control-token-file" => parsed.control_token_file = args.next(),
                 "--create-images" => parsed.create_images = true,
-                // File Explorer's "Combine files in PdfCraft" (#585): the files go to the Combine
-                // files tab, of the running PdfCraft when there is one.
+                // File Explorer's "Combine files in PDFgear" (#585): the files go to the Combine
+                // files tab, of the running PDFgear when there is one.
                 "--combine" => parsed.combine = true,
                 "--new-window" => parsed.new_window = true,
                 "--two-paged" => parsed.two_paged = true,
@@ -79,7 +79,7 @@ impl Arguments {
     }
 }
 
-pub(super) fn open_files(app: &mut PdfCraftApp, files: &[String], two_paged: bool) {
+pub(super) fn open_files(app: &mut PDFgearApp, files: &[String], two_paged: bool) {
     for path in files {
         if two_paged {
             // The per-file override wins over initial view without changing saved defaults.
@@ -92,12 +92,12 @@ pub(super) fn open_files(app: &mut PdfCraftApp, files: &[String], two_paged: boo
 
 /// An app on an in-memory host whose jobs run inline, so an open has finished when it returns.
 #[cfg(test)]
-pub(crate) fn test_app() -> PdfCraftApp {
+pub(crate) fn test_app() -> PDFgearApp {
     use craft::host::{AppInfo, Host, InlineJobs, Wake};
     use craft::platform::clipboard::{Clipboard, SystemClipboard};
     use craft::platform::open::FileIntake;
     use craft::platform::watch::FileWatch;
-    let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(std::sync::Arc::new(InlineJobs)).build();
+    let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).jobs(std::sync::Arc::new(InlineJobs)).build();
     let clipboard = Clipboard::new(SystemClipboard::new());
     let services = pdfcraft_ui_egui::AppServices::new(
         Wake::none(),
@@ -107,12 +107,12 @@ pub(crate) fn test_app() -> PdfCraftApp {
         FileIntake::new(Wake::none()).0,
         FileWatch::new(Wake::none()).inline(),
     );
-    PdfCraftApp::with_host(std::sync::Arc::new(host), services)
+    PDFgearApp::with_host(std::sync::Arc::new(host), services)
 }
 
 /// `app` in a window: an open it starts finishes on the window's next frame, as at launch.
 #[cfg(test)]
-pub(crate) fn shown(app: PdfCraftApp) -> egui_kittest::Harness<'static, PdfCraftApp> {
+pub(crate) fn shown(app: PDFgearApp) -> egui_kittest::Harness<'static, PDFgearApp> {
     egui_kittest::Harness::builder().build_eframe(move |cc| {
         crate::tests::install_runtime(&cc.egui_ctx);
         app
@@ -121,7 +121,7 @@ pub(crate) fn shown(app: PdfCraftApp) -> egui_kittest::Harness<'static, PdfCraft
 
 /// Opens `files` as a launch does, then runs the frames that take the opened documents.
 #[cfg(test)]
-pub(crate) fn launch(h: &mut egui_kittest::Harness<'static, PdfCraftApp>, files: &[String], two_paged: bool) {
+pub(crate) fn launch(h: &mut egui_kittest::Harness<'static, PDFgearApp>, files: &[String], two_paged: bool) {
     open_files(h.state_mut(), files, two_paged);
     h.run_steps(2);
 }
@@ -131,7 +131,7 @@ mod tests {
     use super::*;
 
     /// The display the saved settings name as the default: what a restart would open with.
-    fn saved_display(app: &PdfCraftApp) -> PageDisplay {
+    fn saved_display(app: &PDFgearApp) -> PageDisplay {
         let token = app.settings_snapshot().layout.default_layout;
         token.as_deref().and_then(craft::pages::parse_display_token).map(|(display, _)| display).unwrap_or_default()
     }

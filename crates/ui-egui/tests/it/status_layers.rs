@@ -8,7 +8,7 @@ use egui::{Pos2, Rect, pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_engine::SignatureStatus;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 use crate::gpu;
 use crate::support::AppHarness as _;
@@ -115,7 +115,7 @@ fn sign(id: &pdfcraft_engine::sign::pkcs12::DigitalId, file: Vec<u8>, more: impl
 }
 
 /// Let the page render finish.
-fn settle(h: &mut Harness<'static, PdfCraftApp>) {
+fn settle(h: &mut Harness<'static, PDFgearApp>) {
     for _ in 0..400 {
         h.run_steps(1);
         if !h.state().render_pending() {
@@ -128,13 +128,13 @@ fn settle(h: &mut Harness<'static, PdfCraftApp>) {
 }
 
 /// The screen point of page point (x, y) on the 400×300 page.
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
+fn at(h: &Harness<'static, PDFgearApp>, x: f32, y: f32) -> Pos2 {
     let r = h.state().views[0].page_screen_rect(0).expect("page 1 on screen");
     pos2(r.left() + x / 400.0 * r.width(), r.top() + (300.0 - y) / 300.0 * r.height())
 }
 
 /// How many rendered pixels in n1's square are within 40 of `rgb` on every channel.
-fn in_n1_square(h: &mut Harness<'static, PdfCraftApp>, rgb: [u8; 3]) -> usize {
+fn in_n1_square(h: &mut Harness<'static, PDFgearApp>, rgb: [u8; 3]) -> usize {
     let ppp = h.ctx.pixels_per_point();
     let square = Rect::from_two_pos(at(h, 146.0, 106.0), at(h, 254.0, 214.0));
     let image = h.render().unwrap();
@@ -146,7 +146,7 @@ fn in_n1_square(h: &mut Harness<'static, PdfCraftApp>, rgb: [u8; 3]) -> usize {
 }
 
 /// The rendered pixels of n4's caption strip, (100, 184)–(300, 220) of the page.
-fn caption_strip(h: &mut Harness<'static, PdfCraftApp>) -> Vec<u8> {
+fn caption_strip(h: &mut Harness<'static, PDFgearApp>) -> Vec<u8> {
     let ppp = h.ctx.pixels_per_point();
     let strip = Rect::from_two_pos(at(h, 100.0, 184.0), at(h, 300.0, 220.0));
     let image = h.render().unwrap();
@@ -156,7 +156,7 @@ fn caption_strip(h: &mut Harness<'static, PdfCraftApp>) -> Vec<u8> {
 
 /// Redraw the open document with `captions`, invalidate every view's page cache, and return the
 /// caption's rendered pixels.
-fn redraw_captions(h: &mut Harness<'static, PdfCraftApp>, captions: pdfcraft_engine::sign::StatusCaptions) -> Vec<u8> {
+fn redraw_captions(h: &mut Harness<'static, PDFgearApp>, captions: pdfcraft_engine::sign::StatusCaptions) -> Vec<u8> {
     let app = h.state_mut();
     app.session.set_signature_captions(captions);
     for view in &mut app.views {
@@ -168,7 +168,7 @@ fn redraw_captions(h: &mut Harness<'static, PdfCraftApp>, captions: pdfcraft_eng
 
 /// How many nodes read `label` while the pointer rests on the signature: the badge's tooltip adds
 /// one, a widget without a badge none.
-fn hovered(h: &mut Harness<'static, PdfCraftApp>, label: &str) -> usize {
+fn hovered(h: &mut Harness<'static, PDFgearApp>, label: &str) -> usize {
     h.hover_at(at(h, 120.0, 130.0));
     h.run_steps(3);
     let n = h.query_all_by_label(label).count();
@@ -178,7 +178,7 @@ fn hovered(h: &mut Harness<'static, PdfCraftApp>, label: &str) -> usize {
 }
 
 /// The app with `bytes` open in `lang`, the left panel closed, settled.
-fn harness(bytes: Vec<u8>, lang: &'static str) -> Harness<'static, PdfCraftApp> {
+fn harness(bytes: Vec<u8>, lang: &'static str) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -414,7 +414,7 @@ fn values_still_waiting_on_their_page_stay_pending_when_a_later_edit_redraws_eve
         h.state_mut().apply_trusted_certificates(vec![anchor.clone()]);
         settle(&mut h);
         let doc_id = h.state().views[0].id;
-        let states = |h: &Harness<'static, PdfCraftApp>| {
+        let states = |h: &Harness<'static, PDFgearApp>| {
             h.state().session.get(doc_id).unwrap().signatures.iter().map(|s| (s.field.clone(), s.status, s.verdict_shown)).collect::<Vec<_>>()
         };
         let before = states(&h);

@@ -6,13 +6,13 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_engine::{AddedContent, AddedText, Edit, Session};
-use pdfcraft_ui_egui::{FilePurpose, PdfCraftApp, QuickTool};
+use pdfcraft_ui_egui::{FilePurpose, PDFgearApp, QuickTool};
 
 use crate::gpu;
 use crate::support::AppHarness as _;
 
 /// Builds a test harness loaded with the standard single-page form fixture.
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     let bytes = include_bytes!("../data/form.pdf").to_vec();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(0.25).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -26,7 +26,7 @@ fn harness() -> Harness<'static, PdfCraftApp> {
 }
 
 /// Registers the bundled Inter-Regular face on page 0 and returns its `(resource, face)` pair.
-fn register_inter(h: &mut Harness<'static, PdfCraftApp>) -> (String, String) {
+fn register_inter(h: &mut Harness<'static, PDFgearApp>) -> (String, String) {
     let id = h.state().views[0].id;
     let font_bytes = pdfcraft_fonts::INTER_REGULAR.to_vec();
     assert!(h.state_mut().session.apply(id, Edit::RegisterTextFont { page: 0, bytes: Arc::new(font_bytes) }).is_ok());
@@ -115,14 +115,14 @@ fn selected_font_shapes_added_text_and_preserves_its_logical_order() {
 }
 
 /// Converts normalized page coordinates into screen position for page 0.
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> egui::Pos2 {
+fn at(h: &Harness<'static, PDFgearApp>, x: f32, y: f32) -> egui::Pos2 {
     let r = h.state().views[0].page_screen_rect(0).expect("on screen");
     let k = r.width() / 300.0;
     r.min + egui::vec2(x * k, y * k)
 }
 
 /// Simulates a pointer click at screen position `p`.
-fn click(h: &mut Harness<'static, PdfCraftApp>, p: egui::Pos2) {
+fn click(h: &mut Harness<'static, PDFgearApp>, p: egui::Pos2) {
     h.hover_at(p);
     h.run_steps(1);
     h.drag_at(p);

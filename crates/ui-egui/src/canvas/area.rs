@@ -1,4 +1,4 @@
-use super::{DocInfo, HashSet, LayerOp, PageXform, PdfCraftApp, Pos2, Rect, Vec2, pos2, vec2};
+use super::{DocInfo, HashSet, LayerOp, PageXform, PDFgearApp, Pos2, Rect, Vec2, pos2, vec2};
 
 /// Whether what the pages show of the signatures differs between `before` and `after`: a verdict,
 /// or whether a signature's appearance draws it.
@@ -175,7 +175,7 @@ pub(crate) fn sign_tab_on_page(field: Rect, page: Rect, label_width: f32) -> Opt
 
 /// Run a push button's action (the ones that need no JavaScript engine).
 pub(super) fn run_button(
-    app: &mut PdfCraftApp,
+    app: &mut PDFgearApp,
     ctx: &egui::Context,
     index: usize,
     name: &str,
@@ -198,7 +198,7 @@ pub(super) fn run_button(
         }
         B::Named(n) => match n.as_str() {
             "Print" => app.open_print(),
-            // What PdfCraft's XFA buttons use, and what a script's `execMenuItem("Save")`
+            // What PDFgear's XFA buttons use, and what a script's `execMenuItem("Save")`
             // does too: the Save As dialog, so a click never overwrites the file unasked.
             "SaveAs" => app.run_command(ctx, "file.save_as"),
             "NextPage" => app.views[index].step_page(true),
@@ -254,7 +254,7 @@ pub(super) fn run_button(
         }
         B::Alert(m) => app.notify(m),
         B::Submit(url) => app.notify_fmt(
-            "{name} submits the form to {url}; PdfCraft doesn't send form data. Save the document to keep your entries.",
+            "{name} submits the form to {url}; PDFgear doesn't send form data. Save the document to keep your entries.",
             &[("name", name), ("url", &url)],
         ),
         B::ImportIcon => app.choose_field_image_target(app.views[index].id, name, Some(identity)),
@@ -267,7 +267,7 @@ pub(super) fn run_button(
 
 /// Run a set-layer-visibility action from a button or link. It changes what is shown, as the
 /// Layers panel does (which follows), not the document.
-pub(super) fn set_layers(app: &mut PdfCraftApp, index: usize, changes: &[(LayerOp, (u32, u16))], preserve_rb: bool) {
+pub(super) fn set_layers(app: &mut PDFgearApp, index: usize, changes: &[(LayerOp, (u32, u16))], preserve_rb: bool) {
     let id = app.views[index].id;
     if app.session.set_layer_state(id, changes, preserve_rb) {
         app.views[index].invalidate_content();

@@ -12,7 +12,7 @@ use egui_kittest::kittest::Queryable;
 use pdfcraft_engine::StampKind;
 use pdfcraft_ui_egui::comments::CommentTool;
 use pdfcraft_ui_egui::fill_sign::FillTool;
-use pdfcraft_ui_egui::{AppServices, PdfCraftApp, QuickTool};
+use pdfcraft_ui_egui::{AppServices, PDFgearApp, QuickTool};
 
 use crate::support::AppHarness as _;
 use crate::support::input::one_frame;
@@ -175,12 +175,12 @@ fn services() -> AppServices {
 
 /// The app with `pdf` open at `zoom` percent and its first frames run. The left panel stays
 /// open only where a test places the page relative to the window's chrome.
-fn open(pdf: Vec<u8>, zoom: &'static str, left_open: bool) -> Harness<'static, PdfCraftApp> {
+fn open(pdf: Vec<u8>, zoom: &'static str, left_open: bool) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
-            let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "test" }).build();
-            let mut app = PdfCraftApp::with_host(Arc::new(host), services());
+            let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "test" }).build();
+            let mut app = PDFgearApp::with_host(Arc::new(host), services());
             app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "test.pdf", None, pdf).unwrap();
             if !left_open {
@@ -196,30 +196,30 @@ fn open(pdf: Vec<u8>, zoom: &'static str, left_open: bool) -> Harness<'static, P
     h
 }
 
-fn stamp_tool(h: &mut Harness<'_, PdfCraftApp>) {
+fn stamp_tool(h: &mut Harness<'_, PDFgearApp>) {
     h.state_mut().quick_tool = QuickTool::Stamp(StampKind::DynApproved);
     h.run_steps(4);
 }
 
-fn page(h: &Harness<'_, PdfCraftApp>) -> egui::Rect {
+fn page(h: &Harness<'_, PDFgearApp>) -> egui::Rect {
     h.state().views[0].page_screen_rect(0).expect("page on screen")
 }
 
 /// The screen point at PDF (x, y) on the 300×400 page.
-fn at(h: &Harness<'_, PdfCraftApp>, x: f32, y: f32) -> egui::Pos2 {
+fn at(h: &Harness<'_, PDFgearApp>, x: f32, y: f32) -> egui::Pos2 {
     let r = page(h);
     let k = r.width() / 300.0;
     r.min + egui::vec2(x * k, (400.0 - y) * k)
 }
 
-fn cursor_at(h: &mut Harness<'_, PdfCraftApp>, p: egui::Pos2) -> egui::CursorIcon {
+fn cursor_at(h: &mut Harness<'_, PDFgearApp>, p: egui::Pos2) -> egui::CursorIcon {
     h.hover_at(p);
     h.run_steps(2);
     h.output().platform_output.cursor_icon
 }
 
 /// A mouse click: press and release in frames of their own, as `drag_at` and `drop_at` send them.
-fn mouse_click(h: &mut Harness<'_, PdfCraftApp>, p: egui::Pos2) {
+fn mouse_click(h: &mut Harness<'_, PDFgearApp>, p: egui::Pos2) {
     h.hover_at(p);
     h.run_steps(1);
     h.drag_at(p);
@@ -229,7 +229,7 @@ fn mouse_click(h: &mut Harness<'_, PdfCraftApp>, p: egui::Pos2) {
 }
 
 /// A mouse drag from `from` by `by`, held over two frames on the way.
-fn mouse_drag(h: &mut Harness<'_, PdfCraftApp>, from: egui::Pos2, by: egui::Vec2) {
+fn mouse_drag(h: &mut Harness<'_, PDFgearApp>, from: egui::Pos2, by: egui::Vec2) {
     h.hover_at(from);
     h.run_steps(1);
     h.drag_at(from);
@@ -242,24 +242,24 @@ fn mouse_drag(h: &mut Harness<'_, PdfCraftApp>, from: egui::Pos2, by: egui::Vec2
     }
 }
 
-fn stamps(h: &Harness<'_, PdfCraftApp>) -> usize {
+fn stamps(h: &Harness<'_, PDFgearApp>) -> usize {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().info.annotations.iter().filter(|a| a.subtype == "Stamp").count()
 }
 
-fn square(h: &Harness<'_, PdfCraftApp>) -> Option<[f32; 4]> {
+fn square(h: &Harness<'_, PDFgearApp>) -> Option<[f32; 4]> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().info.annotations.iter().find(|a| a.subtype == "Square").map(|a| a.rect)
 }
 
-fn agree(h: &Harness<'_, PdfCraftApp>) -> Vec<String> {
+fn agree(h: &Harness<'_, PDFgearApp>) -> Vec<String> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == "agree").unwrap().value.clone()
 }
 
 /// Whether the pointer's tip shows and says `text`. The pointer rests where it is for up to a second, past the
 /// tooltip's delay; the tip is the framework's tooltip.
-fn tip_says(h: &mut Harness<'_, PdfCraftApp>, text: &str) -> bool {
+fn tip_says(h: &mut Harness<'_, PDFgearApp>, text: &str) -> bool {
     use egui::accesskit::Role;
     for _ in 0..60 {
         let tips: Vec<egui::Rect> = h.query_all_by_role(Role::Tooltip).map(|n| n.rect()).collect();
@@ -273,7 +273,7 @@ fn tip_says(h: &mut Harness<'_, PdfCraftApp>, text: &str) -> bool {
 
 /// Hovers `p` until `want` accepts the cursor there (text layers and paragraph boxes arrive from
 /// worker threads, `support::step_until`), and returns the last cursor seen.
-fn wait_for_cursor(h: &mut Harness<'static, PdfCraftApp>, p: egui::Pos2, want: impl Fn(egui::CursorIcon) -> bool) -> egui::CursorIcon {
+fn wait_for_cursor(h: &mut Harness<'static, PDFgearApp>, p: egui::Pos2, want: impl Fn(egui::CursorIcon) -> bool) -> egui::CursorIcon {
     let mut cursor = egui::CursorIcon::Default;
     let _ = crate::support::step_until(h, |h| {
         cursor = cursor_at(h, p);
@@ -355,7 +355,7 @@ fn select_tool_over_a_comment_on_text_offers_the_move_arrow() {
 fn a_links_tip_shows_only_with_its_hand() {
     let mut h = open(link_pdf(), "150", false);
     let on_link = at(&h, 150.0, 325.0);
-    let hover = |h: &mut Harness<'_, PdfCraftApp>, tool: QuickTool, nudge: f32| {
+    let hover = |h: &mut Harness<'_, PDFgearApp>, tool: QuickTool, nudge: f32| {
         h.state_mut().quick_tool = tool;
         h.run_steps(4);
         // A new position each time, so the hover is fresh.
@@ -460,7 +460,7 @@ fn a_comments_tip_shows_with_every_tool_beside_its_cursor() {
     let mut h = open(comment_on_text_pdf(), "100", false);
     // Inside the rectangle comment by "Reviewer": where there is no text, and over a word.
     let (blank, on_text) = (at(&h, 120.0, 315.0), at(&h, 60.0, 303.0));
-    let hover = |h: &mut Harness<'static, PdfCraftApp>, tool: QuickTool, p: egui::Pos2, want: egui::CursorIcon| {
+    let hover = |h: &mut Harness<'static, PDFgearApp>, tool: QuickTool, p: egui::Pos2, want: egui::CursorIcon| {
         h.state_mut().quick_tool = tool;
         h.run_steps(4);
         let cursor = wait_for_cursor(h, p, |c| c == want);
@@ -558,14 +558,14 @@ fn mouse_click_follows_a_link() {
 }
 
 /// The value of the field named `name` on the first view's document.
-fn field_value(h: &Harness<'_, PdfCraftApp>, name: &str) -> Vec<String> {
+fn field_value(h: &Harness<'_, PDFgearApp>, name: &str) -> Vec<String> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == name).unwrap().value.clone()
 }
 
 /// A click whose pointer slips from `press` to `release` before the button comes up (a click
 /// still, to egui, while they are close), in frames of their own as [`mouse_click`] sends them.
-fn slipping_click(h: &mut Harness<'_, PdfCraftApp>, press: egui::Pos2, release: egui::Pos2) {
+fn slipping_click(h: &mut Harness<'_, PDFgearApp>, press: egui::Pos2, release: egui::Pos2) {
     h.hover_at(press);
     h.run_steps(1);
     h.drag_at(press);
@@ -595,7 +595,7 @@ fn mouse_click_ticks_a_check_box() {
 }
 
 /// Whether a signing dialog shows: its title, in the access tree.
-fn signing_dialog_shown(h: &Harness<'_, PdfCraftApp>) -> bool {
+fn signing_dialog_shown(h: &Harness<'_, PDFgearApp>) -> bool {
     ["Sign with a Digital ID", "Configure a Digital ID for Signing"].into_iter().any(|title| h.query_by_label(title).is_some())
 }
 
@@ -736,13 +736,13 @@ fn note_over_link_pdf() -> Vec<u8> {
     ])
 }
 
-fn link_tool(h: &mut Harness<'_, PdfCraftApp>) {
+fn link_tool(h: &mut Harness<'_, PDFgearApp>) {
     h.state_mut().quick_tool = QuickTool::Link;
     h.run_steps(4);
 }
 
 /// A right-click at `p`: press and release in frames of their own.
-fn right_click(h: &mut Harness<'_, PdfCraftApp>, p: egui::Pos2) {
+fn right_click(h: &mut Harness<'_, PDFgearApp>, p: egui::Pos2) {
     h.hover_at(p);
     h.run_steps(1);
     for pressed in [true, false] {
@@ -751,7 +751,7 @@ fn right_click(h: &mut Harness<'_, PdfCraftApp>, p: egui::Pos2) {
     h.run_steps(3);
 }
 
-fn pending_url(h: &Harness<'_, PdfCraftApp>) -> Option<String> {
+fn pending_url(h: &Harness<'_, PDFgearApp>) -> Option<String> {
     h.state().pending_link.as_ref().map(|l| l.url.clone())
 }
 
@@ -801,7 +801,7 @@ fn a_drag_with_the_link_tool_from_a_link_draws_a_new_link() {
 
 /// Clicks OK in the open Link Properties dialog and returns the page of every link the document
 /// then holds.
-fn confirm_new_link(h: &mut Harness<'_, PdfCraftApp>) -> Vec<usize> {
+fn confirm_new_link(h: &mut Harness<'_, PDFgearApp>) -> Vec<usize> {
     // A new web link needs an address; choose a page destination for this gesture test.
     h.get_by_label("Go to a page view").click();
     h.run_steps(2);
@@ -908,7 +908,7 @@ fn a_click_on_a_form_field_deselects_the_selected_comment() {
 }
 
 /// The camera tool's quadrilateral, corner by corner, in page view points.
-fn camera_corners(h: &Harness<'_, PdfCraftApp>) -> Option<[[f32; 2]; 4]> {
+fn camera_corners(h: &Harness<'_, PDFgearApp>) -> Option<[[f32; 2]; 4]> {
     h.state().views[0].session.camera.map(|q| q.corners)
 }
 
@@ -956,7 +956,7 @@ fn commented_text_field_pdf() -> Vec<u8> {
 }
 
 /// Rests the pointer at `p` long enough for a tooltip.
-fn rest_at(h: &mut Harness<'_, PdfCraftApp>, p: egui::Pos2) {
+fn rest_at(h: &mut Harness<'_, PDFgearApp>, p: egui::Pos2) {
     h.hover_at(p);
     for _ in 0..40 {
         h.step();
@@ -1051,7 +1051,7 @@ fn two_pages_pdf() -> Vec<u8> {
 
 /// Sets a tool up (`tool`), presses above page 1's bottom edge and drags onto page 2 in one frame,
 /// so egui sees the drag only once the pointer is on page 2, and returns the app after the release.
-fn drag_seen_only_past_page_ones_edge(tool: impl FnOnce(&mut PdfCraftApp)) -> Harness<'static, PdfCraftApp> {
+fn drag_seen_only_past_page_ones_edge(tool: impl FnOnce(&mut PDFgearApp)) -> Harness<'static, PDFgearApp> {
     let mut h = open(two_pages_pdf(), "100", false);
     tool(h.state_mut());
     h.run_steps(4);
@@ -1399,7 +1399,7 @@ fn a_right_click_with_edit_text_on_added_text_unselects_the_comment() {
 
 /// Two pages with their gaps hidden, after `tool` set the tool up, and a point on the row of pixels
 /// where they touch, which lies on both.
-fn touching_pages(tool: impl FnOnce(&mut PdfCraftApp)) -> (Harness<'static, PdfCraftApp>, egui::Pos2) {
+fn touching_pages(tool: impl FnOnce(&mut PDFgearApp)) -> (Harness<'static, PDFgearApp>, egui::Pos2) {
     let mut h = open(two_pages_pdf(), "100", false);
     h.state_mut().views[0].view.page_gaps = false;
     tool(h.state_mut());
@@ -1414,7 +1414,7 @@ fn touching_pages(tool: impl FnOnce(&mut PdfCraftApp)) -> (Harness<'static, PdfC
 }
 
 /// The pages the document's stamps are on.
-fn stamp_pages(h: &Harness<'_, PdfCraftApp>) -> Vec<usize> {
+fn stamp_pages(h: &Harness<'_, PDFgearApp>) -> Vec<usize> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().info.annotations.iter().filter(|a| a.subtype == "Stamp").map(|a| a.page).collect()
 }
@@ -1706,7 +1706,7 @@ fn a_fill_and_sign_click_places_nothing_while_a_mark_is_moved() {
     let mut h = open(comment_on_text_pdf(), "150", false);
     h.state_mut().quick_tool = QuickTool::Fill(FillTool::Check);
     h.run_steps(4);
-    let marks = |h: &Harness<'_, PdfCraftApp>| {
+    let marks = |h: &Harness<'_, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().info.annotations.len()
     };

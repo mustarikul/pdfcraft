@@ -20,14 +20,14 @@ use std::time::SystemTime;
 use craft::platform::autosave::{AutosaveDoc, RecoveryEntry, SettingsMode, adopt_legacy_recovery, recovery_dir};
 use craft::ui::dialog::{DialogResult, RecoveredDocument, RecoveryAnswer, RecoveryDialog};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// How often unsaved changes are written to the recovery folder.
 pub const AUTOSAVE_SECS: f64 = 60.0;
 
-/// The folder an earlier PdfCraft kept its recovery entries in (the portable data folder's
-/// `Recovery`, else `~/Library/Application Support/PdfCraft/Recovery` on macOS,
-/// `%LOCALAPPDATA%\PdfCraft\Recovery` on Windows, `$XDG_DATA_HOME/pdfcraft/recovery` elsewhere).
+/// The folder an earlier PDFgear kept its recovery entries in (the portable data folder's
+/// `Recovery`, else `~/Library/Application Support/PDFgear/Recovery` on macOS,
+/// `%LOCALAPPDATA%\PDFgear\Recovery` on Windows, `$XDG_DATA_HOME/pdfcraft/recovery` elsewhere).
 /// What a crash left there is adopted into the current folder.
 pub fn default_dir() -> Option<PathBuf> {
     if let Some(root) = crate::settings::nightly_profile_root() {
@@ -38,9 +38,9 @@ pub fn default_dir() -> Option<PathBuf> {
     }
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     if cfg!(target_os = "macos") {
-        env("HOME").map(|h| h.join("Library/Application Support/PdfCraft/Recovery"))
+        env("HOME").map(|h| h.join("Library/Application Support/PDFgear/Recovery"))
     } else if cfg!(windows) {
-        env("LOCALAPPDATA").map(|d| d.join("PdfCraft").join("Recovery"))
+        env("LOCALAPPDATA").map(|d| d.join("PDFgear").join("Recovery"))
     } else {
         env("XDG_DATA_HOME").or_else(|| env("HOME").map(|h| h.join(".local/share"))).map(|d| d.join("pdfcraft/recovery"))
     }
@@ -55,7 +55,7 @@ pub(crate) fn prepare_platform_recovery_dir() -> Option<PathBuf> {
     }
     let portable = crate::settings::portable_dir();
     let mode = if portable.is_some() { SettingsMode::SelfContained } else { SettingsMode::Platform };
-    let dir = recovery_dir("PdfCraft", "pdfcraft", portable.as_deref(), mode, |k| std::env::var_os(k))?;
+    let dir = recovery_dir("PDFgear", "pdfcraft", portable.as_deref(), mode, |k| std::env::var_os(k))?;
     if let Some(legacy) = default_dir() {
         let _ = adopt_legacy_recovery(&legacy, &dir);
     }
@@ -64,7 +64,7 @@ pub(crate) fn prepare_platform_recovery_dir() -> Option<PathBuf> {
 
 /// The OCR Verify screen's per-language user dictionary folder, next to the recovery store:
 /// the portable data folder's `Dictionary` in portable mode, otherwise
-/// `…/PdfCraft/Dictionary` in the platform's per-user data folder. `None` where files are not
+/// `…/PDFgear/Dictionary` in the platform's per-user data folder. `None` where files are not
 /// kept (the web build).
 pub fn default_dictionary_dir() -> Option<PathBuf> {
     if let Some(root) = crate::settings::nightly_profile_root() {
@@ -75,15 +75,15 @@ pub fn default_dictionary_dir() -> Option<PathBuf> {
     }
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     if cfg!(target_os = "macos") {
-        env("HOME").map(|h| h.join("Library/Application Support/PdfCraft/Dictionary"))
+        env("HOME").map(|h| h.join("Library/Application Support/PDFgear/Dictionary"))
     } else if cfg!(windows) {
-        env("LOCALAPPDATA").map(|d| d.join("PdfCraft").join("Dictionary"))
+        env("LOCALAPPDATA").map(|d| d.join("PDFgear").join("Dictionary"))
     } else {
         env("XDG_DATA_HOME").or_else(|| env("HOME").map(|h| h.join(".local/share"))).map(|d| d.join("pdfcraft/dictionary"))
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Write snapshots of every document with unsaved changes now (a frame panicked, or a
     /// snapshot must replace an older one).
     pub fn autosave_now(&mut self) {
@@ -348,17 +348,17 @@ mod idle_tests {
 
     /// An app whose services name `recovery` as the recovery folder (none: recovery is off), and
     /// the host's scripted files and manual jobs.
-    pub(super) fn app_in(recovery: Option<&Path>) -> (PdfCraftApp, Arc<ScriptedFiles>, Arc<ManualJobs>) {
+    pub(super) fn app_in(recovery: Option<&Path>) -> (PDFgearApp, Arc<ScriptedFiles>, Arc<ManualJobs>) {
         let files = Arc::new(ScriptedFiles::new());
         let jobs = Arc::new(ManualJobs::new());
-        let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+        let info = AppInfo { id: "pdfcraft", name: "PDFgear", version: env!("CARGO_PKG_VERSION") };
         let host = Host::builder(info).jobs(jobs.clone()).files(files.clone()).build();
         let wake = craft::host::Wake::none();
         let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new());
         let (intake, _) = craft::platform::open::FileIntake::new(wake.clone());
         let watch = craft::platform::watch::FileWatch::new(wake.clone());
         let services = crate::AppServices::new(wake, clipboard, recovery.map(Path::to_path_buf), None, intake, watch);
-        (PdfCraftApp::with_host(Arc::new(host), services), files, jobs)
+        (PDFgearApp::with_host(Arc::new(host), services), files, jobs)
     }
 
     /// The copies in `dir`.
@@ -367,7 +367,7 @@ mod idle_tests {
         read.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "pdf")).collect()
     }
 
-    fn frame(app: &mut PdfCraftApp, ctx: &egui::Context, now: web_time::Instant) -> Duration {
+    fn frame(app: &mut PDFgearApp, ctx: &egui::Context, now: web_time::Instant) -> Duration {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             app.autosave_tick(ui.ctx(), now);
         });
@@ -520,7 +520,7 @@ mod sidecar_tests {
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
         assert_eq!(app.recovered.len(), 1);
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             app
         });
         h.run_steps(4);

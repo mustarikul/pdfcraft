@@ -61,7 +61,7 @@ use craft::ui::runtime::windows::WindowHost;
 use egui::ViewportId;
 use serde_json::Value;
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::marks_ui::{WATERMARK_DIALOG_KEY, WATERMARK_TEXT_KEY};
 
 mod host;
@@ -70,7 +70,7 @@ mod requests;
 /// The token the next `ui.screenshot` is admitted under; each differs from every pending one.
 static NEXT_CAPTURE: AtomicU64 = AtomicU64::new(1);
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// The document and dialog identity a screenshot is attributed to.
     fn capture_document(&self) -> DocumentId {
         DocumentId::new(self.capture_epoch(), 0)

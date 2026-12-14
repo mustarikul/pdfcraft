@@ -1,5 +1,5 @@
 //! Measure objects: page-space clicks, live readings and persistent drawing scales.
-use crate::{LeftPanel, PdfCraftApp, QuickTool, comments::PageMap};
+use crate::{LeftPanel, PDFgearApp, QuickTool, comments::PageMap};
 use craft::behavior::{CancelReason, Cursor, CursorIcon, DisplayOrder, ItemSource, Selection, geometry::turn_to_45, kurbo};
 use craft::host::{
     Host, PickRequest, Picked, Wake, WriteIntent,
@@ -588,7 +588,7 @@ fn page_unit_of_kind(kind: UnitKind) -> Option<PageUnit> {
 }
 
 /// Draw the measurement panel: tool selection, scale calibration, snapping and the current reading.
-pub(crate) fn panel(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn panel(app: &mut PDFgearApp, ui: &mut egui::Ui) {
     let Some((index, id)) = app.active_ids() else {
         Notice::new(Tone::Info, tl!("Open a PDF to measure it.")).show(ui);
         return;
@@ -836,7 +836,7 @@ impl DisplayOrder<usize> for MeasurementRows {
 
 impl ItemSource<usize> for MeasurementRows {}
 
-pub(crate) fn command(app: &mut PdfCraftApp, id: &str) {
+pub(crate) fn command(app: &mut PDFgearApp, id: &str) {
     app.left = LeftPanel::Tool("measure");
     app.set_left_open(true);
     if let Some((index, _)) = app.active_ids()
@@ -849,7 +849,7 @@ pub(crate) fn command(app: &mut PdfCraftApp, id: &str) {
         export_csv(app);
     }
 }
-fn export_csv(app: &mut PdfCraftApp) {
+fn export_csv(app: &mut PDFgearApp) {
     let Some((_, id)) = app.active_ids() else { return };
     let result = app.session.get(id).ok_or_else(|| "no such document".to_string()).and_then(|d| d.measurements());
     match result {
@@ -863,7 +863,7 @@ fn export_csv(app: &mut PdfCraftApp) {
                 ));
             }
             let request = PickRequest::save("measurements").file_name("measurements.csv").filter("CSV", &["csv"]);
-            app.pick_file(request, None, move |app: &mut PdfCraftApp, _: &egui::Context, picked: Picked| {
+            app.pick_file(request, None, move |app: &mut PDFgearApp, _: &egui::Context, picked: Picked| {
                 let Some(path) = picked.first_path() else { return };
                 // A browser answers with a name, not a path to write: the files service hands the bytes over as a download.
                 let written = match picked {

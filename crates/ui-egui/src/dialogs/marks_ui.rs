@@ -29,7 +29,7 @@ use egui::{Color32, CornerRadius, Rect, pos2, vec2};
 use pdfcraft_engine::{Backdrop, Background, DocId, Edit, FontFamily, HeaderFooter, MarkKind, Watermark};
 
 use super::marks_picture::{FileKey, Glass, Layer, PICTURE_SIDE, Picture, PictureMark, Rendered};
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// How far a watermark may be moved from the page centre, in points.
 const MAX_OFFSET: f64 = 20_000.0;
@@ -1317,7 +1317,7 @@ fn overlay(kind: MarkKind, d: &MarksDraft, size: (f64, f64), over: Option<egui::
     })
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens the dialog for `kind`: Add, or Update when `replace`. The draft carries over from the
     /// last opening; the preview starts at the current page.
     pub(crate) fn open_marks(&mut self, ctx: &egui::Context, kind: MarkKind, replace: bool) {
@@ -1429,7 +1429,7 @@ impl PdfCraftApp {
         };
         if let Some(request) = colour {
             let key = request.key.clone();
-            self.open_colour_picker(crate::colour_picker::PickerHost::App, request, move |app: &mut PdfCraftApp, _: &egui::Context, colour| {
+            self.open_colour_picker(crate::colour_picker::PickerHost::App, request, move |app: &mut PDFgearApp, _: &egui::Context, colour| {
                 if let Some(dialog) = app.dialogs.get_mut_by_id::<HostedParamDialog>(dialog_id(dialog_key(kind))) {
                     dialog.answer_color(key, colour);
                 }
@@ -1449,7 +1449,7 @@ impl PdfCraftApp {
                 }
             }
             let target = self.pick_target(Some(doc_id));
-            self.pick_file(pick, target, move |app: &mut PdfCraftApp, _: &egui::Context, picked| {
+            self.pick_file(pick, target, move |app: &mut PDFgearApp, _: &egui::Context, picked| {
                 // The file Browse chose, read through the host's file service as every pick is.
                 match app.read_picked(picked).map(|files| files.into_iter().next()) {
                     Ok(Some((name, bytes))) => app.marks_picked(kind, serial, name, bytes),

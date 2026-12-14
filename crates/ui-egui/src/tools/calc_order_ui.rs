@@ -37,7 +37,7 @@ use pdfcraft_engine::{CalculatedField, CalculationIssue, CalculationOrder, Edit,
 use pdfcraft_render::DocInfo;
 
 use crate::canvas::PageXform;
-use crate::{LeftPanel, PdfCraftApp};
+use crate::{LeftPanel, PDFgearApp};
 
 /// The command the panel's Back button runs: it returns to Prepare a form.
 const BACK: &str = "form.calculation_order.back";
@@ -590,7 +590,7 @@ pub(crate) fn header(ui: &mut egui::Ui) -> Option<&'static str> {
 }
 
 /// The Calculation order page's body: the notices, the order and the links switch.
-pub(crate) fn panel(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn panel(app: &mut PDFgearApp, ui: &mut egui::Ui) {
     let Some((index, id)) = app.active_ids() else {
         Text::new(tl!("Open a document first")).shade(Shade::Muted).show(ui);
         return;

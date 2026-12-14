@@ -2,8 +2,8 @@
 //! what it is called, where it appears, which key runs it and when it is enabled).
 //!
 //! Menus, keyboard shortcuts, the palette, the tool panels and automation all reach
-//! `PdfCraftApp::execute`: the runtime routes a fired command to [`PdfCraftApp::run_fired`], and
-//! one a key fired while it is disabled to [`PdfCraftApp::run_declined`].
+//! `PDFgearApp::execute`: the runtime routes a fired command to [`PDFgearApp::run_fired`], and
+//! one a key fired while it is disabled to [`PDFgearApp::run_declined`].
 
 pub(crate) mod catalog;
 use craft::pages::PageDisplay;
@@ -12,7 +12,7 @@ use craft::ui::runtime::commands::Fired;
 use pdfcraft_engine::Edit;
 use pdfcraft_engine::commands::{self, CommandSpec, Shortcut};
 
-use crate::{Mode, PdfCraftApp, PropsTab, RightPanel, SaveTarget};
+use crate::{Mode, PDFgearApp, PropsTab, RightPanel, SaveTarget};
 
 /// Chords of the catalog's view commands, for the View menu, tooltips and Help ▸ Keyboard
 /// shortcuts. Keep them in step with the catalog's bindings.
@@ -89,7 +89,7 @@ pub(crate) fn control_label(id: &str) -> String {
     crate::i18n::menu_label(id, english)
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Runs a command the runtime fired from a key, a menu row, the palette, a component or
     /// automation. The catalog's app-side handlers come first; every other id is a registered
     /// command and goes through [`Self::execute`].
@@ -229,7 +229,7 @@ impl PdfCraftApp {
             }
             "view.rail.top" | "view.rail.in_rail" => self.move_rail_controls(ctx, active, id == "view.rail.top"),
             "home.unpin_tool" => {
-                // PLAN: assumed params `{ "tool": <group id> }` and `PdfCraftApp::unpin_tool(&mut self, &str)` (pdf-chrome-w9).
+                // PLAN: assumed params `{ "tool": <group id> }` and `PDFgearApp::unpin_tool(&mut self, &str)` (pdf-chrome-w9).
                 if let Some(tool) = fired.command.params.get("tool").and_then(|t| t.as_str()) {
                     let tool = tool.to_string();
                     self.unpin_tool(&tool);
@@ -469,7 +469,7 @@ impl PdfCraftApp {
                 None => {}
             },
             "file.close_all" => self.close_all(ctx),
-            // PLAN: assumed the dialog openers are `PdfCraftApp` methods named as the sheet gives them (dialogs A-3..A-10), taking no argument unless the sheet names one.
+            // PLAN: assumed the dialog openers are `PDFgearApp` methods named as the sheet gives them (dialogs A-3..A-10), taking no argument unless the sheet names one.
             "file.revert" => self.ask_revert(),
             "file.properties" => self.open_properties(ctx, PropsTab::Description),
             "file.word_count" => self.open_word_count(),
@@ -1013,7 +1013,7 @@ impl PdfCraftApp {
         match id {
             "a11y.check" => self.start_accessibility_check(ctx),
             "a11y.find_untagged" => self.find_untagged_content(),
-            // PLAN: assumed `js_dialogs::{open_console, open_document_scripts}(&mut PdfCraftApp)` at `crate::js_dialogs` (pdf-forms-w17); the latter starts a fresh draft.
+            // PLAN: assumed `js_dialogs::{open_console, open_document_scripts}(&mut PDFgearApp)` at `crate::js_dialogs` (pdf-forms-w17); the latter starts a fresh draft.
             "tools.js_console" => crate::js_dialogs::open_console(self),
             "tools.document_js" => crate::js_dialogs::open_document_scripts(self),
             "a11y.report" => self.show_accessibility_report(),

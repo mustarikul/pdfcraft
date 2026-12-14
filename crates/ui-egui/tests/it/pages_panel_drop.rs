@@ -5,13 +5,13 @@ use crate::support;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_render::{PageRenderer, RenderRequest, RequestKind};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
-fn scripted_app() -> PdfCraftApp {
+fn scripted_app() -> PDFgearApp {
     support::test_app(support::host_with_files(std::sync::Arc::new(craft::host::ScriptedFiles::default())))
 }
 
-fn harness(pages: usize, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness(pages: usize, setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         support::install_runtime(&cc.egui_ctx);
         let mut app = scripted_app();
@@ -66,7 +66,7 @@ fn fixture(n: usize) -> Vec<u8> {
     out
 }
 
-fn texts_of(app: &PdfCraftApp, tab: usize) -> Vec<String> {
+fn texts_of(app: &PDFgearApp, tab: usize) -> Vec<String> {
     let doc = app.session.get(app.views[tab].id).unwrap();
     let mut r = PageRenderer::new(doc.bytes.clone(), Default::default());
     (0..r.page_count())
@@ -77,11 +77,11 @@ fn texts_of(app: &PdfCraftApp, tab: usize) -> Vec<String> {
         .collect()
 }
 
-fn panel_thumb_rect(h: &Harness<'static, PdfCraftApp>, label: &str) -> egui::Rect {
+fn panel_thumb_rect(h: &Harness<'static, PDFgearApp>, label: &str) -> egui::Rect {
     h.get_all_by_label(label).map(|n| n.rect()).max_by(|a, b| a.left().total_cmp(&b.left())).unwrap()
 }
 
-fn picked(h: &Harness<'static, PdfCraftApp>) -> Vec<usize> {
+fn picked(h: &Harness<'static, PDFgearApp>) -> Vec<usize> {
     let mut pages = h.state().views[0].selected.items.clone();
     pages.sort_unstable();
     pages

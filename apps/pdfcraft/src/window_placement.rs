@@ -32,7 +32,7 @@ pub(super) fn save(window: &winit::window::Window, storage: &mut dyn eframe::Sto
 
 pub(super) fn restore(window: &winit::window::Window, storage: Option<&dyn eframe::Storage>, zoom: f32) {
     // Presentation belongs to the document session. An OS fullscreen flag restored
-    // by eframe while PdfCraft is showing Home otherwise leaves Home without captions.
+    // by eframe while PDFgear is showing Home otherwise leaves Home without captions.
     if window.fullscreen().is_some() {
         window.set_fullscreen(None);
     }
@@ -123,11 +123,11 @@ fn with_hwnd(window: &winit::window::Window, mut action: impl FnMut(&HWND) -> wi
         if hwnd.ptr() as isize == raw.hwnd.get()
             && let Err(error) = action(&hwnd)
         {
-            log::warn!("could not apply the PdfCraft window placement: {error}");
+            log::warn!("could not apply the PDFgear window placement: {error}");
         }
         true
     }) {
-        log::warn!("could not read the PdfCraft window placement: {error}");
+        log::warn!("could not read the PDFgear window placement: {error}");
     }
 }
 

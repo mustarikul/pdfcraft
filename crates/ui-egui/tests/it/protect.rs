@@ -3,7 +3,7 @@
 use crate::support::AppHarness as _;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 const FIXTURE: &[u8] = b"%PDF-1.7
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
@@ -12,7 +12,7 @@ const FIXTURE: &[u8] = b"%PDF-1.7
 trailer << /Root 1 0 R >>
 %%EOF";
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -27,7 +27,7 @@ fn harness() -> Harness<'static, PdfCraftApp> {
 }
 
 /// Types into the masked field named `label` (its field row carries the same name).
-fn type_into(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
+fn type_into(h: &mut Harness<'static, PDFgearApp>, label: &str, text: &str) {
     use egui::accesskit::Role;
     h.get_by(|n| n.label().as_deref() == Some(label) && matches!(n.role(), Role::PasswordInput | Role::TextInput)).click();
     h.run_steps(2);
@@ -36,7 +36,7 @@ fn type_into(h: &mut Harness<'static, PdfCraftApp>, label: &str, text: &str) {
 }
 
 /// Sets the password pair through the Protect dialog's Advanced Options.
-fn open_password_pair(h: &mut Harness<'static, PdfCraftApp>, password: &str) {
+fn open_password_pair(h: &mut Harness<'static, PDFgearApp>, password: &str) {
     type_into(h, "Type Password", password);
     type_into(h, "Re-type Password", password);
 }

@@ -2,7 +2,7 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 use std::sync::Arc;
 
@@ -19,13 +19,13 @@ fn scripted_harness(
     bytes: Vec<u8>,
     zoom: &'static str,
     out: &std::path::Path,
-) -> (Harness<'static, PdfCraftApp>, Arc<ScriptedFiles>) {
+) -> (Harness<'static, PDFgearApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![out.to_path_buf()])]));
-    let host = Arc::new(Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).files(files.clone()).build());
+    let host = Arc::new(Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).files(files.clone()).build());
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::with_host(host, crate::control::services());
+            let mut app = PDFgearApp::with_host(host, crate::control::services());
             app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), name, None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
@@ -38,35 +38,35 @@ fn scripted_harness(
 }
 
 /// The text of the newest notice on screen, if one is shown.
-fn notice(h: &Harness<'static, PdfCraftApp>) -> Option<String> {
+fn notice(h: &Harness<'static, PDFgearApp>) -> Option<String> {
     toast::cards(&h.ctx, &WindowKey::main())
         .last()
         .map(|card| card.toast.title.as_ref().map_or_else(|| card.toast.message.as_str(), |t| t.as_str()).to_owned())
 }
 
-fn undo(h: &mut Harness<'static, PdfCraftApp>) {
+fn undo(h: &mut Harness<'static, PDFgearApp>) {
     let ctx = h.ctx.clone();
     h.state_mut().undo(&ctx);
 }
 
-fn redo(h: &mut Harness<'static, PdfCraftApp>) {
+fn redo(h: &mut Harness<'static, PDFgearApp>) {
     let ctx = h.ctx.clone();
     h.state_mut().redo(&ctx);
 }
 
 /// Runs the button script of field `field` in document `id`, with the harness's context.
-fn run_button_script(h: &mut Harness<'static, PdfCraftApp>, id: pdfcraft_engine::DocId, field: &str, script: &str) {
+fn run_button_script(h: &mut Harness<'static, PDFgearApp>, id: pdfcraft_engine::DocId, field: &str, script: &str) {
     let ctx = h.ctx.clone();
     h.state_mut().run_button_script(&ctx, id, field, script);
 }
 
 /// How many notices the main window shows.
-fn card_count(h: &Harness<'static, PdfCraftApp>) -> usize {
+fn card_count(h: &Harness<'static, PDFgearApp>) -> usize {
     toast::cards(&h.ctx, &WindowKey::main()).len()
 }
 
 /// Whether the "Save changes?" prompt is on screen: an alert dialog, the framework's role for the question.
-fn asks_to_save(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn asks_to_save(h: &Harness<'static, PDFgearApp>) -> bool {
     h.query_by(|n| n.role() == egui::accesskit::Role::AlertDialog && n.label().is_some_and(|l| l.starts_with("Save changes to “"))).is_some()
 }
 
@@ -75,7 +75,7 @@ fn save_answer() -> &'static str {
     "Save"
 }
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -92,7 +92,7 @@ fn harness() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn harness_with_bytes(name: &'static str, bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn harness_with_bytes(name: &'static str, bytes: Vec<u8>) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -107,13 +107,13 @@ fn harness_with_bytes(name: &'static str, bytes: Vec<u8>) -> Harness<'static, Pd
     h
 }
 
-fn value(h: &Harness<'static, PdfCraftApp>, name: &str) -> Vec<String> {
+fn value(h: &Harness<'static, PDFgearApp>, name: &str) -> Vec<String> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == name).unwrap().value.clone()
 }
 
 /// Click the centre of a field's widget.
-fn click_field(h: &mut Harness<'static, PdfCraftApp>, name: &str, widget: usize) {
+fn click_field(h: &mut Harness<'static, PDFgearApp>, name: &str, widget: usize) {
     let p = {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
@@ -123,7 +123,7 @@ fn click_field(h: &mut Harness<'static, PdfCraftApp>, name: &str, widget: usize)
     click_at(h, p);
 }
 
-fn click_at(h: &mut Harness<'static, PdfCraftApp>, p: egui::Pos2) {
+fn click_at(h: &mut Harness<'static, PDFgearApp>, p: egui::Pos2) {
     h.hover_at(p);
     h.run_steps(1);
     h.drag_at(p);
@@ -133,7 +133,7 @@ fn click_at(h: &mut Harness<'static, PdfCraftApp>, p: egui::Pos2) {
 }
 
 /// Rest the pointer on the centre of a field's widget long enough for a tooltip.
-fn rest_on_field(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+fn rest_on_field(h: &mut Harness<'static, PDFgearApp>, name: &str) {
     let p = {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
@@ -148,7 +148,7 @@ fn rest_on_field(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
 }
 
 /// Give the `city` field these properties, as the Properties dialog would.
-fn set_city(h: &mut Harness<'static, PdfCraftApp>, props: pdfcraft_engine::FieldProps) {
+fn set_city(h: &mut Harness<'static, PDFgearApp>, props: pdfcraft_engine::FieldProps) {
     let ctx_h = h.ctx.clone();
     h.state_mut().apply_edit(&ctx_h, pdfcraft_engine::Edit::SetFieldProps { name: "city".into(), props: Box::new(props) });
     h.run_steps(3);
@@ -226,11 +226,11 @@ fn a_field_that_doesnt_scroll_stops_taking_text_when_full() {
         &mut h,
         pdfcraft_engine::FieldProps { flags: vec![(pdfcraft_engine::field_flags::DO_NOT_SCROLL, true)], font_size: Some(12.0), ..Default::default() },
     );
-    let text_box = |h: &Harness<'static, PdfCraftApp>| {
+    let text_box = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().field_text_box("city", 0).expect("the city field's text box")
     };
-    let typing = |h: &Harness<'static, PdfCraftApp>| h.state().views[0].session.forms.focus.as_ref().map(|f| f.text.clone()).unwrap_or_default();
+    let typing = |h: &Harness<'static, PDFgearApp>| h.state().views[0].session.forms.focus.as_ref().map(|f| f.text.clone()).unwrap_or_default();
     click_field(&mut h, "city", 0);
     h.event(egui::Event::Text("W".repeat(80)));
     h.run_steps(2);
@@ -338,7 +338,7 @@ fn typing_into_a_text_field_and_tabbing_on() {
 }
 
 /// An original synthetic AcroForm with two consecutive, unrestricted text fields.
-fn text_fields_harness() -> Harness<'static, PdfCraftApp> {
+fn text_fields_harness() -> Harness<'static, PDFgearApp> {
     harness_with_bytes(
         "text-fields.pdf",
         pdf_from_objects(&[
@@ -589,13 +589,13 @@ fn field_keys_and_clicks_set_field_values() {
     assert_eq!(value(&h, "country"), ["fr"]);
 }
 
-fn focused(h: &Harness<'static, PdfCraftApp>) -> Option<(String, usize)> {
+fn focused(h: &Harness<'static, PDFgearApp>) -> Option<(String, usize)> {
     h.state().views[0].session.forms.focus.as_ref().map(|f| (f.name.clone(), f.widget))
 }
 
 /// A text field, a check box, another text field and a pair of radio buttons, one under the
 /// other, then two empty pages.
-fn check_box_harness() -> Harness<'static, PdfCraftApp> {
+fn check_box_harness() -> Harness<'static, PDFgearApp> {
     let bytes = pdf_from_objects(&[
         "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R 6 0 R 10 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 7 0 R >> >> >> >>",
         "<< /Type /Pages /Kids [3 0 R 9 0 R 13 0 R] /Count 3 /MediaBox [0 0 300 400] >>",
@@ -1038,7 +1038,7 @@ fn saved_value(files: &ScriptedFiles, path: &std::path::Path, name: &str) -> Vec
 
 /// Step frames until the save has written `path` in `files`, instead of assuming it is there after
 /// a fixed number of frames. The write is whole, so the file appears only when it is complete.
-fn wait_for_file(h: &mut Harness<'static, PdfCraftApp>, files: &ScriptedFiles, path: &std::path::Path) {
+fn wait_for_file(h: &mut Harness<'static, PDFgearApp>, files: &ScriptedFiles, path: &std::path::Path) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while files.file(path).is_none() {
         assert!(std::time::Instant::now() < deadline, "the save never wrote {}", path.display());
@@ -1174,13 +1174,13 @@ fn key(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
 }
 
 /// Deliver `events` together, in one frame.
-fn one_frame(h: &mut Harness<'static, PdfCraftApp>, events: Vec<egui::Event>) {
+fn one_frame(h: &mut Harness<'static, PDFgearApp>, events: Vec<egui::Event>) {
     h.input_mut().events.extend(events);
     h.run_steps(1);
 }
 
 /// Type `text` into field `name`, then press ⌘S in the same frame as `last` (more input).
-fn type_then_save_in_one_frame(h: &mut Harness<'static, PdfCraftApp>, name: &str, text: &str, last: egui::Event) {
+fn type_then_save_in_one_frame(h: &mut Harness<'static, PDFgearApp>, name: &str, text: &str, last: egui::Event) {
     click_field(h, name, 0);
     h.event(egui::Event::Text(text.into()));
     h.run_steps(2);
@@ -1329,12 +1329,12 @@ fn a_value_the_validate_action_rejects_reverts_and_tab_moves_on() {
         app
     });
     h.run_steps(6);
-    let toast = |h: &Harness<'static, PdfCraftApp>| crate::support::shown_notice(h).unwrap_or_default();
-    let unchanged = |h: &Harness<'static, PdfCraftApp>| {
+    let toast = |h: &Harness<'static, PDFgearApp>| crate::support::shown_notice(h).unwrap_or_default();
+    let unchanged = |h: &Harness<'static, PDFgearApp>| {
         let doc = h.state().session.get(h.state().views[0].id).unwrap();
         !doc.dirty && doc.can_undo().is_none()
     };
-    let type_and_tab = |h: &mut Harness<'static, PdfCraftApp>, text: &str| {
+    let type_and_tab = |h: &mut Harness<'static, PDFgearApp>, text: &str| {
         h.event(egui::Event::Text(text.into()));
         h.run_steps(2);
         h.key_press(egui::Key::Tab);
@@ -1435,7 +1435,7 @@ fn buttons_over_text_show_the_pointing_hand_not_the_i_beam() {
         };
         (at("agree"), at("strength"), at("background"))
     };
-    let cursor_at = |h: &mut Harness<'static, PdfCraftApp>, p: egui::Pos2| {
+    let cursor_at = |h: &mut Harness<'static, PDFgearApp>, p: egui::Pos2| {
         h.hover_at(p);
         h.run_steps(2);
         h.output().platform_output.cursor_icon
@@ -1823,7 +1823,7 @@ fn list_box_clicks_select_directly_and_ctrl_click_toggles_multi() {
 }
 
 /// The selected option positions of `name` (`/I`, or `/V` without a usable one).
-fn selected(h: &Harness<'static, PdfCraftApp>, name: &str) -> Vec<usize> {
+fn selected(h: &Harness<'static, PDFgearApp>, name: &str) -> Vec<usize> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == name).unwrap().selected.clone()
 }
@@ -1896,7 +1896,7 @@ fn a_click_in_a_twin_list_box_with_options_in_another_order_picks_the_row_clicke
         }
     });
     h.run_steps(4);
-    let twins = |h: &Harness<'static, PdfCraftApp>| -> Vec<Vec<usize>> {
+    let twins = |h: &Harness<'static, PDFgearApp>| -> Vec<Vec<usize>> {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().form.iter().filter(|f| f.name == "dup").map(|f| f.selected.clone()).collect()
     };
@@ -1971,7 +1971,7 @@ fn auto_size_form() -> Vec<u8> {
     ])
 }
 
-fn auto_size_harness() -> Harness<'static, PdfCraftApp> {
+fn auto_size_harness() -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -1989,7 +1989,7 @@ fn auto_size_harness() -> Harness<'static, PdfCraftApp> {
 
 /// The on-screen size for `text` in the field, and how wide (single-line) or tall (multiline,
 /// wrapped at the box) that text is in the screen font, against the room inside the box (pt).
-fn on_screen_fit(h: &Harness<'static, PdfCraftApp>, name: &str, text: &str) -> (f32, f32, f32) {
+fn on_screen_fit(h: &Harness<'static, PDFgearApp>, name: &str, text: &str) -> (f32, f32, f32) {
     let s = h.state();
     let f = s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == name).unwrap().clone();
     let w = f.widgets[0].clone();
@@ -2164,7 +2164,7 @@ fn a_form_button_opens_only_a_real_pdf_and_returns_to_the_tab_it_opened() {
         }
     });
     h.run_steps(4);
-    let tabs = |h: &Harness<'static, PdfCraftApp>| h.state().views.len();
+    let tabs = |h: &Harness<'static, PDFgearApp>| h.state().views.len();
     let id = h.state().views[0].id;
     // A text file named .pdf is offered to save, not opened.
     let _ = std::fs::remove_file(&saved);
@@ -2200,7 +2200,7 @@ fn a_form_button_opens_its_attached_instructions_in_a_new_tab() {
         }
     });
     h.run_steps(4);
-    let tabs = |h: &Harness<'static, PdfCraftApp>| {
+    let tabs = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.views.iter().filter_map(|v| s.session.get(v.id)).map(|d| d.name.clone()).collect::<Vec<_>>()
     };
@@ -2250,7 +2250,7 @@ fn combo_form() -> Vec<u8> {
     ])
 }
 
-fn combo_harness() -> Harness<'static, PdfCraftApp> {
+fn combo_harness() -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -2390,7 +2390,7 @@ fn a_form_button_shows_and_hides_the_attachments_panel() {
 }
 
 /// Which widgets of field `name` are on (their `/AS` is their on state).
-fn on_widgets(h: &Harness<'static, PdfCraftApp>, name: &str) -> Vec<bool> {
+fn on_widgets(h: &Harness<'static, PDFgearApp>, name: &str) -> Vec<bool> {
     let s = h.state();
     let f = s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == name).unwrap().clone();
     (0..f.widgets.len()).map(|i| f.widget_on(i)).collect()
@@ -2398,7 +2398,7 @@ fn on_widgets(h: &Harness<'static, PdfCraftApp>, name: &str) -> Vec<bool> {
 
 /// Radio groups whose buttons share an on state: `plain` (Radio | NoToggleToOff, on states Yes,
 /// Yes, No), `unison` (the same with RadiosInUnison) and `free` (Radio alone, S and M).
-fn shared_state_radios() -> Harness<'static, PdfCraftApp> {
+fn shared_state_radios() -> Harness<'static, PDFgearApp> {
     let kid = |n: u32, parent: u32, x: u32, state: &str| {
         format!(
             "<< /Type /Annot /Subtype /Widget /Parent {parent} 0 R /AS /Off /Rect [{x} {} {} {}] /P 3 0 R /F 4 /AP << /N << /{state} 5 0 R /Off 5 0 R >> >> >>",
@@ -2506,7 +2506,7 @@ fn a_read_only_radio_button_is_focused_but_not_selected() {
     h.run_steps(6);
     click_field(&mut h, "size", 0);
     assert_eq!(value(&h, "size"), ["S"]);
-    let toast = |h: &Harness<'static, PdfCraftApp>| notice(h);
+    let toast = |h: &Harness<'static, PDFgearApp>| notice(h);
     assert_eq!(toast(&h), None);
     h.key_press(egui::Key::ArrowRight);
     h.run_steps(3);
@@ -2521,7 +2521,7 @@ fn a_read_only_radio_button_is_focused_but_not_selected() {
 }
 
 /// Check box fields of two kids each: `pair` with the on states A and B, `same` with Yes twice.
-fn check_box_kids() -> Harness<'static, PdfCraftApp> {
+fn check_box_kids() -> Harness<'static, PDFgearApp> {
     let kid = |parent: u32, y: u32, x: u32, state: &str| {
         format!(
             "<< /Type /Annot /Subtype /Widget /Parent {parent} 0 R /AS /Off /Rect [{x} {y} {} {}] /P 3 0 R /F 4 /AP << /N << /{state} 5 0 R /Off 5 0 R >> >> >>",
@@ -2587,7 +2587,7 @@ fn clicking_check_box_kids_with_different_on_states() {
 }
 
 /// Click at `p` with `modifiers` held.
-fn click_with(h: &mut Harness<'static, PdfCraftApp>, p: egui::Pos2, modifiers: egui::Modifiers) {
+fn click_with(h: &mut Harness<'static, PDFgearApp>, p: egui::Pos2, modifiers: egui::Modifiers) {
     h.event(egui::Event::ModifiersChanged(modifiers));
     h.hover_at(p);
     h.run_steps(1);
@@ -2600,7 +2600,7 @@ fn click_with(h: &mut Harness<'static, PdfCraftApp>, p: egui::Pos2, modifiers: e
 }
 
 /// A list box opened at 100% zoom on its own page, and its rectangle on screen.
-fn list_box(objects: &[&str], name: &str) -> (Harness<'static, PdfCraftApp>, egui::Rect) {
+fn list_box(objects: &[&str], name: &str) -> (Harness<'static, PDFgearApp>, egui::Rect) {
     let bytes = pdf_from_objects(objects);
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -2661,7 +2661,7 @@ fn clicking_the_shown_row_of_a_single_select_list_holding_an_array_writes_one_va
         ],
         "pair",
     );
-    let field = |h: &Harness<'static, PdfCraftApp>| {
+    let field = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == "pair").unwrap().clone()
     };
@@ -2673,7 +2673,7 @@ fn clicking_the_shown_row_of_a_single_select_list_holding_an_array_writes_one_va
 }
 
 /// Where the first widget of field `name` is on screen in the first view.
-fn field_rect(h: &Harness<'static, PdfCraftApp>, name: &str) -> egui::Rect {
+fn field_rect(h: &Harness<'static, PDFgearApp>, name: &str) -> egui::Rect {
     let s = h.state();
     let doc = s.session.get(s.views[0].id).unwrap();
     let f = doc.form.iter().find(|f| f.name == name).unwrap();
@@ -2696,7 +2696,7 @@ fn a_drop_downs_list_opens_as_wide_as_the_field_without_its_internal_name() {
 }
 
 /// Where `text` is drawn in the last frame, if anywhere.
-fn text_rect(h: &Harness<'static, PdfCraftApp>, text: &str) -> Option<egui::Rect> {
+fn text_rect(h: &Harness<'static, PDFgearApp>, text: &str) -> Option<egui::Rect> {
     /// The rectangle of the text shape in `shape` that reads exactly `text`, searching nested
     /// shape lists.
     fn walk(shape: &egui::Shape, text: &str) -> Option<egui::Rect> {
@@ -2710,7 +2710,7 @@ fn text_rect(h: &Harness<'static, PdfCraftApp>, text: &str) -> Option<egui::Rect
 }
 
 /// Gives the "country" drop-down 30 options, "0000" to "2900", more than its list shows at once.
-fn long_country(h: &mut Harness<'static, PdfCraftApp>) {
+fn long_country(h: &mut Harness<'static, PDFgearApp>) {
     let options: Vec<String> = (0..30).map(|i| format!("{i:02}00")).collect();
     let ctx_h = h.ctx.clone();
     assert!(h.state_mut().apply_edit(

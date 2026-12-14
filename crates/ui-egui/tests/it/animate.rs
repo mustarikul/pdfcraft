@@ -4,7 +4,7 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 /// A one-page PDF whose page has `/Annots [6 0 R …]` for each of `annots` (objects from 6 on)
 /// and whose AcroForm lists the widgets among them.
@@ -34,7 +34,7 @@ fn pdf(annots: &[&str]) -> Vec<u8> {
     out
 }
 
-fn open(bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn open(bytes: Vec<u8>) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 800.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {

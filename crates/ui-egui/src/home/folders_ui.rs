@@ -14,7 +14,7 @@ use craft::i18n::AgeStyle;
 use craft::ui::runtime::env::Env;
 use craft::ui::shell::{FolderListing as ShellListing, PinnedFile, PinnedFolder};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// At most this many folders can be pinned.
 pub const MAX_PINNED: usize = 8;
@@ -227,7 +227,7 @@ fn cloud_drive(folder: &str) -> String {
     if account.is_empty() { provider.to_string() } else { format!("{provider} · {account}") }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// File ▸ Pin folder to Home…: choose a folder whose newest PDFs Home lists.
     pub fn pin_folder_dialog(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
@@ -327,7 +327,7 @@ impl PdfCraftApp {
         self.pinned.stale = false;
         self.pinned.last_scan = Some(now);
         let folders = self.pinned.folders.clone();
-        // PLAN: assumed field `pinned_jobs: JobQueue<(), Vec<FolderListing>>` on PdfCraftApp (pdf-hub-w1).
+        // PLAN: assumed field `pinned_jobs: JobQueue<(), Vec<FolderListing>>` on PDFgearApp (pdf-hub-w1).
         // A panicking listing delivers nothing; the next due listing makes up for it.
         self.pinned_jobs.submit((), Priority::BACKGROUND, move |_| {
             pdfcraft_engine::guard(|| folders.iter().map(|f| list(f)).collect::<Vec<FolderListing>>()).unwrap_or_default()

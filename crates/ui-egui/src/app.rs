@@ -4,7 +4,7 @@ use super::state::{OpenOutcome, OpenRequest, PendingRemoteLink};
 #[cfg(not(target_arch = "wasm32"))]
 use super::{APP_INFO, PendingDestination, PendingOpen, UPDATE_APP, open_worker, recovery};
 use super::{
-    CommentClip, DocId, DocView, PdfCraftApp, PrintDraft, PropsTab, RedactPrefs, RedactSearchDraft, Session, a11y_ui, actions_ui, canvas, chrome,
+    CommentClip, DocId, DocView, PDFgearApp, PrintDraft, PropsTab, RedactPrefs, RedactSearchDraft, Session, a11y_ui, actions_ui, canvas, chrome,
     combine_ui, comments, content_ui, dialogs, edit_text_ui, export_ui, fill_sign, i18n, measure_ui, object_ui, ocr_ui, ocr_verify, panes, persist,
     prepare, print_paper, print_ui, rename_ui, scan_clean_ui, scroll_speed, side_panels, sign_ui, stamps_ui, ui_scale, workflows,
 };
@@ -53,7 +53,7 @@ pub(crate) use prefs::{MAX_AUTHOR_CHARS, date_text_for_pdf};
 #[cfg(not(target_arch = "wasm32"))]
 pub type UpdateSource = craft::update::updater::CheckSource;
 
-/// The services [`PdfCraftApp::with_host`] builds the app over: the real ones from
+/// The services [`PDFgearApp::with_host`] builds the app over: the real ones from
 /// [`AppServices::system`], or a test's (`Wake::none()`, an inline watch).
 pub struct AppServices {
     wake: Wake,
@@ -134,7 +134,7 @@ fn queue<K: Clone + Eq + Hash + Send + 'static, R: Send + 'static>(host: &Host, 
     JobQueue::new(host.jobs_shared().clone(), wake.clone(), QueueOptions { name, ..QueueOptions::default() })
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// The window's title and, on the web, the page's, from the active document (#3640). Done in
     /// `logic` too, which also runs while the window or browser tab is hidden: a document opened
     /// then (a `?file=` download finishing) still names the page an embedding host reads.
@@ -148,7 +148,7 @@ impl PdfCraftApp {
         let mark = if dirty { " •" } else { "" };
         let titled = |name: Option<String>| {
             name.or_else(|| self.combine_showing().then(|| tl!("Combine files").to_owned()))
-                .map_or_else(|| "PdfCraft".to_owned(), |name| format!("{name}{mark} — PdfCraft"))
+                .map_or_else(|| "PDFgear".to_owned(), |name| format!("{name}{mark} — PDFgear"))
         };
         let title = titled(front.and_then(|i| crate::canvas::tab_label(self, i)));
         // The web page's title is what an embedding host reads to tell which file opened, so it
@@ -384,7 +384,7 @@ impl PdfCraftApp {
             last_session: Default::default(),
             session_keeper: Default::default(),
             reload_changed_files: true,
-            update_check_at_start: true,
+            update_check_at_start: false,
             at_exit: None,
             #[cfg(target_os = "windows")]
             save_window_placement: None,
@@ -596,7 +596,7 @@ impl PdfCraftApp {
         static SIZES: std::sync::OnceLock<Arc<craft::theme::AppSizes>> = std::sync::OnceLock::new();
         let sizes = SIZES.get_or_init(|| {
             let mut sizes = craft::theme::AppSizes::default();
-            // PdfCraft's shapes and sizes from before the framework port (v0.22.0's `theme.rs`), over the
+            // PDFgear's shapes and sizes from before the framework port (v0.22.0's `theme.rs`), over the
             // framework's Comfortable set: buttons with 6-point corners rather than pills, windows with 10-point
             // corners, 13-point button labels, 11-point small text and 8 points between neighbouring controls.
             // They go in the Comfortable section only, so Compact keeps the framework's own tighter set.
@@ -633,7 +633,7 @@ impl PdfCraftApp {
         root.values.set(craft::ui::contract::MoveBandCursor::Arrow);
         // Every parameter dialog lays out as a document dialog: inline captions, shaded groups, buttons across the foot.
         root.values.set(craft::ui::patterns::form_dialogs::DialogLayout(craft::ui::patterns::form_dialogs::ParamLayout::Document));
-        // PdfCraft's looks, opt-in over the framework's defaults: the filled dropdown triangle, shrinking document
+        // PDFgear's looks, opt-in over the framework's defaults: the filled dropdown triangle, shrinking document
         // tabs with the modified dot, quiet (ghost) Cancel and Don't Save, the theme's page insets and the note
         // pop-up's flat Reply button.
         root.values
@@ -772,7 +772,7 @@ impl PdfCraftApp {
     }
 }
 
-impl eframe::App for PdfCraftApp {
+impl eframe::App for PDFgearApp {
     /// The runtime's fired commands and this frame's root values, before egui reads the input.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         // The commands the keys and clicks an agent queued fire here, held to its folders.
@@ -840,7 +840,7 @@ impl eframe::App for PdfCraftApp {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     fn logic_unguarded(&mut self, ctx: &egui::Context) {
         #[cfg(test)]
         self.injected_panic(crate::frame_guard::FramePart::Logic);
@@ -874,7 +874,7 @@ impl PdfCraftApp {
         // The picks first: a file the user picked opens ahead of a startup file that arrived with it, which then waits
         // for that open and goes to a background tab.
         self.process_picks(ctx);
-        // PLAN: assumed PdfCraftApp::open_intake(&mut self, &egui::Context), which opens what the intake holds (pdf-shell-w13).
+        // PLAN: assumed PDFgearApp::open_intake(&mut self, &egui::Context), which opens what the intake holds (pdf-shell-w13).
         self.open_intake(ctx);
         self.present_portfolios(ctx);
         if let Some((_, id)) = self.active_ids() {
@@ -962,7 +962,7 @@ impl PdfCraftApp {
         // The accessible window takes the same name, so a screen reader (AT-SPI on Linux, UIA on
         // Windows) can tell it apart (#4614). egui builds the root node afresh every pass.
         ctx.accesskit_node_builder(egui::accesskit_root_id(), |root| root.set_label(self.window_title.as_str()));
-        // PLAN: assumed chrome::shell(&mut PdfCraftApp, &mut egui::Ui), the AppShell pass: menu bar, tab strip, mode bar, window edges and captions (pdf-chrome-w10).
+        // PLAN: assumed chrome::shell(&mut PDFgearApp, &mut egui::Ui), the AppShell pass: menu bar, tab strip, mode bar, window edges and captions (pdf-chrome-w10).
         // The shell's body is the dock, whose document panel draws the page area or what takes its place
         // (`side_panels::document_view`).
         chrome::shell(self, ui);

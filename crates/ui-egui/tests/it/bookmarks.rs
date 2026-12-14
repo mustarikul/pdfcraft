@@ -4,7 +4,7 @@ use crate::support::AppHarness as _;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 const PAGES: &[u8] = b"%PDF-1.7
 1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
@@ -15,7 +15,7 @@ const PAGES: &[u8] = b"%PDF-1.7
 trailer << /Root 1 0 R >>
 %%EOF";
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -31,7 +31,7 @@ fn harness() -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn outline(h: &Harness<'static, PdfCraftApp>) -> Vec<(String, Option<usize>, usize)> {
+fn outline(h: &Harness<'static, PDFgearApp>) -> Vec<(String, Option<usize>, usize)> {
     let id = h.state().views[0].id;
     fn flat(items: &[pdfcraft_render::OutlineItem], depth: usize, out: &mut Vec<(String, Option<usize>, usize)>) {
         for i in items {
@@ -45,12 +45,12 @@ fn outline(h: &Harness<'static, PdfCraftApp>) -> Vec<(String, Option<usize>, usi
 }
 
 /// The inline rename editor (the text field, not its inner text run).
-fn field<'a>(h: &'a Harness<'static, PdfCraftApp>, value: &'a str) -> egui_kittest::Node<'a> {
+fn field<'a>(h: &'a Harness<'static, PDFgearApp>, value: &'a str) -> egui_kittest::Node<'a> {
     h.query_all_by_value(value).next().unwrap_or_else(|| panic!("no editor showing {value:?}"))
 }
 
 /// Add a bookmark with ⌘B at the current page and name it by typing.
-fn add(h: &mut Harness<'static, PdfCraftApp>, title: &str) {
+fn add(h: &mut Harness<'static, PDFgearApp>, title: &str) {
     h.key_press_modifiers(Modifiers::COMMAND, Key::B);
     h.run_steps(3);
     field(h, "Untitled"); // the inline editor is open and focused
@@ -62,7 +62,7 @@ fn add(h: &mut Harness<'static, PdfCraftApp>, title: &str) {
     h.run_steps(3);
 }
 
-fn menu(h: &mut Harness<'static, PdfCraftApp>, bookmark: &str, item: &str) {
+fn menu(h: &mut Harness<'static, PDFgearApp>, bookmark: &str, item: &str) {
     h.get_by_label(bookmark).click_secondary();
     h.run_steps(2);
     h.get_by_label(item).click();
@@ -266,7 +266,7 @@ fn new_bookmarks_from_text_styles_from_the_bookmark_options() {
     h.state_mut().open_bytes(&ctx_h, "styled.pdf", None, styled_pdf()).unwrap();
     h.run_steps(3);
     let id = h.state().active.and_then(|i| h.state().views.get(i)).unwrap().id;
-    let open = |h: &mut Harness<'static, PdfCraftApp>| {
+    let open = |h: &mut Harness<'static, PDFgearApp>| {
         h.get_by_role_and_label(egui::accesskit::Role::Button, "Panel Menu").click();
         h.run_steps(2);
         h.get_by_label("New bookmarks from text styles…").click();
@@ -329,7 +329,7 @@ fn expanding_and_collapsing_all_bookmarks() {
         h.state_mut().apply_edit(&ctx_h, Edit::AddBookmark { parent, index: 0, title: title.into(), page: 0, left: None, top: None });
     }
     h.run_steps(3);
-    let shown = |h: &Harness<'static, PdfCraftApp>, t: &str| h.query_by_label(t).is_some();
+    let shown = |h: &Harness<'static, PDFgearApp>, t: &str| h.query_by_label(t).is_some();
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Panel Menu").click();
     h.run_steps(2);
     h.get_by_label("Expand all bookmarks").click();
@@ -353,12 +353,12 @@ fn expanding_and_collapsing_all_bookmarks() {
 fn style_and_colour_from_the_bookmark_menu() {
     let mut h = harness();
     add(&mut h, "Intro");
-    let look = |h: &Harness<'static, PdfCraftApp>| {
+    let look = |h: &Harness<'static, PDFgearApp>| {
         let id = h.state().views[0].id;
         let b = &h.state().session.get(id).unwrap().info.outline[0];
         (b.bold, b.italic, b.color)
     };
-    let submenu = |h: &mut Harness<'static, PdfCraftApp>, menu: &str, item: &str| {
+    let submenu = |h: &mut Harness<'static, PDFgearApp>, menu: &str, item: &str| {
         h.get_by_label("Intro").click_secondary();
         h.run_steps(2);
         // The submenu arrow is painted as an atom; the accessible name is the menu title.
@@ -407,14 +407,14 @@ trailer << /Root 1 0 R >>
     let ctx_h = h.ctx.clone();
     h.state_mut().open_bytes(&ctx_h, "outlined.pdf", None, OUTLINED.to_vec()).unwrap();
     h.run_steps(4);
-    let shown = |h: &Harness<'static, PdfCraftApp>, t: &str| h.query_by_label(t).is_some();
+    let shown = |h: &Harness<'static, PDFgearApp>, t: &str| h.query_by_label(t).is_some();
     assert!(shown(&h, "Closed parent") && shown(&h, "Open parent") && shown(&h, "Uncounted parent"));
     assert!(!shown(&h, "Closed child A") && !shown(&h, "Closed child B"), "a negative /Count opens closed");
     assert!(shown(&h, "Open child A") && shown(&h, "Open child B"), "a positive /Count opens open");
     assert!(!shown(&h, "Uncounted child"), "only a positive /Count opens a bookmark");
 
     // The disclosure triangle at the row's left still opens and closes it.
-    let toggle = |h: &mut Harness<'static, PdfCraftApp>, title: &str| {
+    let toggle = |h: &mut Harness<'static, PDFgearApp>, title: &str| {
         let expand = format!("Expand {title}");
         let collapse = format!("Collapse {title}");
         h.get_by(|n| n.role() == egui::accesskit::Role::Button && n.label().is_some_and(|l| l == expand || l == collapse)).click();
@@ -439,7 +439,7 @@ trailer << /Root 1 0 R >>
 }
 
 /// The active document's outline, flattened like [`outline`].
-fn active_outline(h: &Harness<'static, PdfCraftApp>) -> Vec<(String, Option<usize>, usize)> {
+fn active_outline(h: &Harness<'static, PDFgearApp>) -> Vec<(String, Option<usize>, usize)> {
     let i = h.state().active.unwrap();
     let id = h.state().views[i].id;
     fn flat(items: &[pdfcraft_render::OutlineItem], depth: usize, out: &mut Vec<(String, Option<usize>, usize)>) {

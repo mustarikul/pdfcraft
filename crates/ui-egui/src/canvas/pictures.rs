@@ -332,12 +332,12 @@ mod tests {
         reports.clear();
         assert!(reports.warned_pages().is_empty());
     }
-    use crate::PdfCraftApp;
+    use crate::PDFgearApp;
     use craft::host::{AppInfo, Host, ManualJobs, Wake};
     use egui_kittest::Harness;
 
     /// Runs frames and the queued jobs until every picture has landed.
-    fn settle(h: &mut Harness<'static, PdfCraftApp>, jobs: &ManualJobs) {
+    fn settle(h: &mut Harness<'static, PDFgearApp>, jobs: &ManualJobs) {
         for _ in 0..40 {
             h.run_steps(1);
             if jobs.run_all() == 0 && !h.state().render_pending() {
@@ -368,9 +368,9 @@ mod tests {
         let jobs = Arc::new(ManualJobs::new());
         let queue = jobs.clone();
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             {
-                let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(queue.clone()).build();
+                let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).jobs(queue.clone()).build();
                 let services = crate::AppServices::new(
                     Wake::none(),
                     craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::SystemClipboard::new()),
@@ -379,7 +379,7 @@ mod tests {
                     craft::platform::open::FileIntake::new(Wake::none()).0,
                     craft::platform::watch::FileWatch::new(Wake::none()).inline(),
                 );
-                let mut app = PdfCraftApp::with_host(Arc::new(host), services);
+                let mut app = PDFgearApp::with_host(Arc::new(host), services);
                 let blank = app.session.create_blank(200.0, 300.0, 3).expect("a blank document");
                 app.open_bytes(&egui::Context::default(), "three.pdf", None, blank.as_ref().clone()).expect("opens");
                 app

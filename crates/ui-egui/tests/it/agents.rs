@@ -11,7 +11,7 @@ use craft::automation::agents::{AgentSettings, AgentSwitch, TOKEN_FILE, probe, r
 use craft::automation::client::ControlClient;
 use craft::host::{Host, ScriptedFiles};
 use egui_kittest::Harness;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 use pdfcraft_ui_egui::agent_scope::Guard;
 use pdfcraft_ui_egui::agents::{Agents, GuardFn};
 use pdfcraft_ui_egui::confined_files::ConfinedFiles;
@@ -45,32 +45,32 @@ fn prefix_guards() -> GuardFn {
 
 /// A window whose agents link follows `switch`, with its settings in `dir` and `folder` as the
 /// agent folder.
-fn window(dir: &Path, folder: &Path, switch: Arc<AtomicBool>) -> Harness<'static, PdfCraftApp> {
+fn window(dir: &Path, folder: &Path, switch: Arc<AtomicBool>) -> Harness<'static, PDFgearApp> {
     let (dir, folder) = (dir.to_path_buf(), folder.to_path_buf());
     Harness::builder().with_size(egui::vec2(1000.0, 700.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let files = Arc::new(ConfinedFiles::new(Arc::new(ScriptedFiles::default())));
         let host = Host::builder(crate::control::info()).files(files).build();
-        let mut app = PdfCraftApp::with_host(Arc::new(host), crate::control::services());
+        let mut app = PDFgearApp::with_host(Arc::new(host), crate::control::services());
         let watched = switch.clone();
         let switch = AgentSwitch::watch_with(true, move || watched.load(Ordering::SeqCst), Duration::from_millis(10), || {});
         let mut settings = AgentSettings::default();
         settings.read_root = folder.to_string_lossy().into_owned();
         settings.write_root = folder.to_string_lossy().into_owned();
         let save = Box::new(|_: &pdfcraft_ui_egui::agents::AgentPrefs| Ok(()));
-        app.with_agents(Agents::new(dir, "PdfCraft test".into(), switch, settings, save, prefix_guards()));
+        app.with_agents(Agents::new(dir, "PDFgear test".into(), switch, settings, save, prefix_guards()));
         app
     })
 }
 
 /// Runs frames until `ready` holds (at most 30 s).
-fn frames_until(h: &mut Harness<'static, PdfCraftApp>, mut ready: impl FnMut() -> bool) -> bool {
+fn frames_until(h: &mut Harness<'static, PDFgearApp>, mut ready: impl FnMut() -> bool) -> bool {
     crate::support::step_until(h, |_| ready())
 }
 
 /// One request from an agent's client on another thread, answered while the window runs frames.
 fn agent_call(
-    h: &mut Harness<'static, PdfCraftApp>,
+    h: &mut Harness<'static, PDFgearApp>,
     client: &Arc<std::sync::Mutex<ControlClient>>,
     method: &str,
     params: Value,

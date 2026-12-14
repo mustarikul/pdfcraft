@@ -1,4 +1,4 @@
-use super::{PdfCraftApp, QuickTool};
+use super::{PDFgearApp, QuickTool};
 use craft::host::target::Backend;
 use craft::ui::runtime::windows::WindowHost;
 use craft::ui::shell::ScreenMode;
@@ -12,7 +12,7 @@ fn effective_title_bar_pref(requires_native_frame: bool, pref: TitleBarPref) -> 
     if requires_native_frame { TitleBarPref::System } else { pref }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Follow Use system title bar at once: the window gets the frame the policy decides for `pref`
     /// (or loses it again). The backend is the one winit opens by default, as at start-up; the
     /// host sends nothing when the decision is unchanged.

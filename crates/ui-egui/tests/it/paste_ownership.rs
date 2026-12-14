@@ -6,7 +6,7 @@ use egui_kittest::{
     kittest::{NodeT, Queryable},
 };
 use pdfcraft_engine::{AddedContent, AddedImage, Edit};
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 fn fixture(rotation: u16, cropped: bool, shared: bool) -> Vec<u8> {
     fixture_at(rotation, cropped, shared, false)
@@ -40,7 +40,7 @@ fn fixture_at(rotation: u16, cropped: bool, shared: bool, collision: bool) -> Ve
     out
 }
 
-fn harness(bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn harness(bytes: Vec<u8>) -> Harness<'static, PDFgearApp> {
     let copies = crate::editing::Copies::default();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1000.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -56,20 +56,20 @@ fn harness(bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
 }
 
 /// Answers the paste the app asked the platform for with a 40×20 blue image.
-fn deliver_image(h: &mut Harness<'static, PdfCraftApp>) {
+fn deliver_image(h: &mut Harness<'static, PDFgearApp>) {
     h.step();
     h.event(egui::Event::PasteImage(std::sync::Arc::new(egui::ColorImage::filled([40, 20], egui::Color32::BLUE))));
     h.run_steps(3);
 }
 
-fn point(h: &Harness<'static, PdfCraftApp>, user: [f64; 2]) -> Pos2 {
+fn point(h: &Harness<'static, PDFgearApp>, user: [f64; 2]) -> Pos2 {
     let app = h.state();
     let info = &app.session.get(app.views[0].id).unwrap().info.pages[0];
     let v = info.user_to_view(user[0] as f32, user[1] as f32);
     app.views[0].page_xform(0).unwrap().norm_to_screen(v[0] / info.width, v[1] / info.height)
 }
 
-fn right_click(h: &mut Harness<'static, PdfCraftApp>, user: [f64; 2]) {
+fn right_click(h: &mut Harness<'static, PDFgearApp>, user: [f64; 2]) {
     let p = point(h, user);
     h.hover_at(p);
     h.run_steps(1);
@@ -79,7 +79,7 @@ fn right_click(h: &mut Harness<'static, PdfCraftApp>, user: [f64; 2]) {
     h.run_steps(2);
 }
 
-fn reopened(app: &mut PdfCraftApp) -> PdfCraftApp {
+fn reopened(app: &mut PDFgearApp) -> PDFgearApp {
     let id = app.views[0].id;
     let bytes = app.session.save_bytes(id).unwrap();
     let mut saved = crate::control::new_app();

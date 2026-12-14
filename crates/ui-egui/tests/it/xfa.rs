@@ -6,7 +6,7 @@ use craft::ui::runtime::{env::WindowKey, toast};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 // PLAN: assumed `pdfcraft_ui_egui::JsDialog` with `Console` (pdf-forms-w17)
-use pdfcraft_ui_egui::{JsDialog, PdfCraftApp};
+use pdfcraft_ui_egui::{JsDialog, PDFgearApp};
 
 /// A one-page PDF with a proper xref; `acroform` is the catalog's /AcroForm (or empty), `extra`
 /// more catalog entries, `objects` extra objects numbered from 5.
@@ -35,7 +35,7 @@ fn pdf(acroform: &str, extra: &str, objects: &[&str]) -> Vec<u8> {
 
 const XFA_PACKET: &str = "<< /Length 52 >>\nstream\n<xdp:xdp xmlns:xdp=\"http://ns.adobe.com/xdp/\"></xdp:xdp>\nendstream";
 
-fn open(bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
+fn open(bytes: Vec<u8>) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 800.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -49,7 +49,7 @@ fn open(bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
     h
 }
 
-fn xfa(h: &Harness<'static, PdfCraftApp>) -> Option<pdfcraft_render::Xfa> {
+fn xfa(h: &Harness<'static, PDFgearApp>) -> Option<pdfcraft_render::Xfa> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().info.xfa
 }
@@ -117,7 +117,7 @@ fn ordinary_forms_and_documents_have_no_xfa_notice() {
 }
 
 /// Click the centre of a field's widget.
-fn click_field(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+fn click_field(h: &mut Harness<'static, PDFgearApp>, name: &str) {
     let p = {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
@@ -139,7 +139,7 @@ fn xfa_check_box_and_radio_clicks_run_their_click_scripts_in_the_app() {
     let mut h = open(pdfcraft_xfa::fixtures::shell(&pdfcraft_xfa::fixtures::toggle_template()));
     crate::support::settle(&mut h);
     // What the scripts have written to the form's log field so far.
-    let log = |h: &Harness<'static, PdfCraftApp>| {
+    let log = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == "log").and_then(|f| f.value.first().cloned()).unwrap_or_default()
     };
@@ -168,7 +168,7 @@ fn xfa_check_box_and_radio_clicks_run_their_click_scripts_in_the_app() {
 fn xfa_buttons_run_their_scripts_in_the_app() {
     let mut h = open(pdfcraft_xfa::fixtures::shell(&pdfcraft_xfa::fixtures::scripted_template()));
     crate::support::settle(&mut h);
-    let names = |h: &Harness<'static, PdfCraftApp>| {
+    let names = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().form.iter().map(|f| f.name.clone()).collect::<Vec<_>>()
     };
@@ -183,7 +183,7 @@ fn xfa_buttons_run_their_scripts_in_the_app() {
 }
 
 /// Run frames until `done`, for a script running on its worker (the app goes on drawing).
-fn until(h: &mut Harness<'static, PdfCraftApp>, what: &str, done: impl Fn(&Harness<'static, PdfCraftApp>) -> bool) {
+fn until(h: &mut Harness<'static, PDFgearApp>, what: &str, done: impl Fn(&Harness<'static, PDFgearApp>) -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
     while std::time::Instant::now() < deadline {
         h.run_steps(1);
@@ -206,7 +206,7 @@ fn an_xfa_buttons_question_is_asked_and_its_answer_used() {
     );
     let mut h = open(pdfcraft_xfa::fixtures::shell(&tpl));
     crate::support::settle(&mut h);
-    let qty = |h: &Harness<'static, PdfCraftApp>| {
+    let qty = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
         doc.form.iter().find(|f| f.name == "qty").and_then(|f| f.value.first().cloned()).unwrap_or_default()
@@ -244,7 +244,7 @@ fn an_xfa_click_is_kept_when_the_view_changes_while_it_asks() {
     );
     let mut h = open(pdfcraft_xfa::fixtures::shell(&tpl));
     crate::support::settle(&mut h);
-    let qty = |h: &Harness<'static, PdfCraftApp>| {
+    let qty = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
         doc.form.iter().find(|f| f.name == "qty").and_then(|f| f.value.first().cloned()).unwrap_or_default()
@@ -266,14 +266,14 @@ fn xfa_enter_and_exit_scripts_run_whenever_the_focus_moves() {
     use egui::{Key, Modifiers};
     let mut h = open(pdfcraft_xfa::fixtures::shell(&pdfcraft_xfa::fixtures::focus_template()));
     crate::support::settle(&mut h);
-    let counts = |h: &Harness<'static, PdfCraftApp>| {
+    let counts = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
         let v = |n: &str| doc.form.iter().find(|f| f.name == n).and_then(|f| f.value.first().cloned()).unwrap_or_default();
         (v("enters"), v("exits"))
     };
-    let focus = |h: &Harness<'static, PdfCraftApp>| h.state().views[0].session.forms.focus.as_ref().map(|f| f.name.clone());
-    let press = |h: &mut Harness<'static, PdfCraftApp>, modifiers, key| {
+    let focus = |h: &Harness<'static, PDFgearApp>| h.state().views[0].session.forms.focus.as_ref().map(|f| f.name.clone());
+    let press = |h: &mut Harness<'static, PDFgearApp>, modifiers, key| {
         h.key_press_modifiers(modifiers, key);
         h.run_steps(4);
     };
@@ -309,7 +309,7 @@ fn an_enter_script_that_changes_its_field_shows_in_the_editor() {
     use egui::{Key, Modifiers};
     let mut h = open(pdfcraft_xfa::fixtures::shell(&pdfcraft_xfa::fixtures::focus_template()));
     crate::support::settle(&mut h);
-    let value = |h: &Harness<'static, PdfCraftApp>| {
+    let value = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().form.iter().find(|f| f.name == "hint").and_then(|f| f.value.first().cloned()).unwrap_or_default()
     };
@@ -363,7 +363,7 @@ const RUNAWAY: &str = "function f() { for (var j = 0; j &lt; 99999; j++) {} } fo
 const SCRIPTS_OFF: &str = "This form's scripts are turned off because one ran too long";
 
 /// The text of every notice card on screen: its title and its message.
-fn shown_notices(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+fn shown_notices(h: &Harness<'static, PDFgearApp>) -> Vec<String> {
     toast::cards(&h.ctx, &WindowKey::main())
         .into_iter()
         .flat_map(|card| {
@@ -374,12 +374,12 @@ fn shown_notices(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
 }
 
 /// Whether a notice card says the form's scripts are off.
-fn says_scripts_are_off(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn says_scripts_are_off(h: &Harness<'static, PDFgearApp>) -> bool {
     shown_notices(h).iter().any(|text| text.contains(SCRIPTS_OFF))
 }
 
 /// The user's close action on every notice card, then the passes that act on it.
-fn dismiss_notices(h: &mut Harness<'static, PdfCraftApp>) {
+fn dismiss_notices(h: &mut Harness<'static, PDFgearApp>) {
     for card in toast::cards(&h.ctx, &WindowKey::main()) {
         toast::dismiss(&h.ctx, card.id);
     }

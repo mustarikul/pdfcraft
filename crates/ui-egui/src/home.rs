@@ -22,7 +22,7 @@ use craft::ui::style::{DataColor, SurfaceKind};
 use craft::ui::tile_grid::{CaptionPlace, GridZoom, Tile, TileGrid, TilePartEvent};
 use pdfcraft_engine::catalog::{self, ToolGroup};
 
-use crate::{PdfCraftApp, brand, panels::human_size};
+use crate::{PDFgearApp, brand, panels::human_size};
 
 pub mod folders_ui;
 
@@ -124,7 +124,7 @@ fn tool_grid(ui: &mut egui::Ui, name: &str, groups: &[&'static ToolGroup], unpin
 }
 
 /// Draw the Home page: the welcome text, community card, tools, recent files and pinned folders.
-pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut PDFgearApp, ui: &mut egui::Ui) {
     #[cfg(not(target_arch = "wasm32"))]
     app.refresh_pinned(ui.input(|i| i.time));
 
@@ -145,7 +145,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let community_card = !app.community_card_closed && !app.embedded;
     let asked = RefCell::new(Vec::new());
 
-    // PLAN: assumed fields `recent_view: RecentView` and `recent_sort: RecentSort` on PdfCraftApp (pdf-hub-w1).
+    // PLAN: assumed fields `recent_view: RecentView` and `recent_sort: RecentSort` on PDFgearApp (pdf-hub-w1).
     let (mut view, mut sort) = (app.recent_view, app.recent_sort);
     let mut screen = StartScreen::new(craft::ui::contract::Bind::bound(&mut view), craft::ui::contract::Bind::bound(&mut sort), &files)
         .max_recent(app.recent_limit)
@@ -157,9 +157,9 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // Open is in the title bar, as in production.
         .offers_open(false)
         .pinned_title(tl!("Folders").to_string())
-        .drop_hint(tl!("Files you open in PdfCraft appear here. Drop a PDF anywhere to open it.").to_string())
+        .drop_hint(tl!("Files you open in PDFgear appear here. Drop a PDF anywhere to open it.").to_string())
         .section(StartPlace::BeforeRecent, |ui, _| {
-            let _ = Text::new(tl!("Welcome to PdfCraft").to_string()).role(TypeRole::Display).show(ui);
+            let _ = Text::new(tl!("Welcome to PDFgear").to_string()).role(TypeRole::Display).show(ui);
             let _ = Text::new(tl!("An open-source PDF workbench — local, private, and scriptable.").to_string()).show(ui);
         });
     if community_card {
@@ -223,7 +223,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         .section(StartPlace::AfterSections, |ui, _| {
             let _ = Text::new(tl!("Privacy").to_uppercase()).role(TypeRole::Label).show(ui);
             let _ =
-                Text::new(tl!("PdfCraft works offline. No telemetry, no account, and no cloud processing unless you add a provider.").to_string())
+                Text::new(tl!("PDFgear works offline. No telemetry, no account, and no cloud processing unless you add a provider.").to_string())
                     .show(ui);
         });
     #[cfg(not(target_arch = "wasm32"))]
@@ -259,7 +259,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             Asked::Select(id) => app.select_tool(ui.ctx(), id),
             Asked::Open => app.open_dialog(),
             Asked::Unpin(id) => app.unpin_tool(id),
-            // PLAN: assumed `PdfCraftApp::open_pin_tools(&mut self)` (pdf-dialogs-w9).
+            // PLAN: assumed `PDFgearApp::open_pin_tools(&mut self)` (pdf-dialogs-w9).
             Asked::PinTools => app.open_pin_tools(),
             Asked::CloseCommunityCard => app.community_card_closed = true,
             Asked::Link(id) => {
@@ -278,12 +278,12 @@ mod tests {
         use egui_kittest::kittest::Queryable;
         let label = catalog::group("edit").map_or("", |g| g.label);
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1500.0, 1200.0)).build_eframe(|cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             {
-                let info = craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" };
+                let info = craft::host::AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" };
                 let jobs = std::sync::Arc::new(craft::host::ManualJobs::new());
                 let host = craft::host::Host::builder(info).jobs(jobs).build();
-                let mut app = PdfCraftApp::for_unit_tests_on(std::sync::Arc::new(host));
+                let mut app = PDFgearApp::for_unit_tests_on(std::sync::Arc::new(host));
                 app.set_option(&egui::Context::default(), "language", "en").ok();
                 app.pinned_tools = vec!["edit".into()];
                 app

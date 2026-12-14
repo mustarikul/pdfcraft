@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::comments::PageMap;
 
-use crate::{PdfCraftApp, QuickTool};
+use crate::{PDFgearApp, QuickTool};
 
 /// Stamp files larger than this aren't kept in the library (it lives in the app's settings).
 pub const MAX_STAMP_BYTES: usize = 4 << 20;
@@ -288,7 +288,7 @@ impl DisplayOrder<PaletteKey> for PaletteRows {
 impl ItemSource<PaletteKey> for PaletteRows {}
 
 /// The Custom stamps section of the stamps palette.
-pub(crate) fn palette_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn palette_section(app: &mut PDFgearApp, ui: &mut egui::Ui) {
     let rows = PaletteRows::of(&app.custom_stamps);
     let mut selection = match app.quick_tool {
         QuickTool::CustomStamp(i) => Selection::single(PaletteKey::Stamp(i)),
@@ -338,7 +338,7 @@ pub(crate) fn palette_section(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Create ▸ choose a PDF or an image for a new custom stamp.
     pub(crate) fn pick_stamp_file(&mut self) {
         let request = PickRequest::open("stamp")

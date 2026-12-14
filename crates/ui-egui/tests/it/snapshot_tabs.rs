@@ -8,15 +8,15 @@ use crate::support::AppHarness as _;
 use craft::host::{Picked, ScriptedFiles};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::{PdfCraftApp, QuickTool};
+use pdfcraft_ui_egui::{PDFgearApp, QuickTool};
 
 /// Two tabs, a.pdf (0) and b.pdf (1), with Snapshot chosen and the system clipboard left alone.
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     harness_with(Arc::new(ScriptedFiles::new()))
 }
 
 /// [`harness`] whose file picks `files` answers.
-fn harness_with(files: Arc<ScriptedFiles>) -> Harness<'static, PdfCraftApp> {
+fn harness_with(files: Arc<ScriptedFiles>) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -34,7 +34,7 @@ fn harness_with(files: Arc<ScriptedFiles>) -> Harness<'static, PdfCraftApp> {
 }
 
 /// Take a snapshot of `area` on page 1 in tab `index`, as the Snapshot tool does at the end of a drag.
-fn snapshot_in(h: &mut Harness<'static, PdfCraftApp>, index: usize, area: [f32; 4]) -> (u32, u32, Vec<u8>) {
+fn snapshot_in(h: &mut Harness<'static, PDFgearApp>, index: usize, area: [f32; 4]) -> (u32, u32, Vec<u8>) {
     h.state_mut().active = Some(index);
     h.run_steps(2);
     h.snapshot(index, 0, area).expect("a snapshot");

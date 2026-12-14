@@ -16,7 +16,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDia
 use pdfcraft_engine::{BATES_MAX_BYTES, BATES_MAX_FILES, BatesError, BatesFormat, EditError, Session};
 use pdfcraft_render::OpenError;
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// The dialog's key.
 const KEY: &str = "edit.bates_files";
@@ -163,7 +163,7 @@ fn same_key(path: &Path) -> String {
     path.to_string_lossy().to_lowercase()
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Bates numbering ▸ Add to files…: the dialog, offering the open documents' files.
     pub(crate) fn open_bates_files(&mut self, ctx: &egui::Context) {
         let open: Vec<PathBuf> = self.session.docs().iter().filter_map(|d| d.path.as_ref().map(PathBuf::from)).collect();
@@ -314,8 +314,8 @@ mod tests {
     }
 
     /// The app over a host holding only `files` in memory.
-    fn app(files: ScriptedFiles) -> PdfCraftApp {
-        PdfCraftApp::for_unit_tests_on(Arc::new(Host::builder(crate::APP_INFO).files(Arc::new(files)).build()))
+    fn app(files: ScriptedFiles) -> PDFgearApp {
+        PDFgearApp::for_unit_tests_on(Arc::new(Host::builder(crate::APP_INFO).files(Arc::new(files)).build()))
     }
 
     /// A file of `len` bytes named `name` in a folder of `test`'s own, with the folder.
@@ -328,7 +328,7 @@ mod tests {
     }
 
     /// Numbers `source` alone, refusing past `max_bytes`, and gives why it stopped.
-    fn refusal_for(app: &PdfCraftApp, source: &Path, max_bytes: u64) -> String {
+    fn refusal_for(app: &PDFgearApp, source: &Path, max_bytes: u64) -> String {
         let request = request(vec![source.to_path_buf()]);
         let targets = targets(&request.files, &request.ending, None);
         app.number_all(&request, targets, max_bytes).err().expect("the run is refused")
