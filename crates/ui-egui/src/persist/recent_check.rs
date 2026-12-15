@@ -10,7 +10,7 @@
 
 use craft::host::queue::{JobQueue, Priority};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// The recent files restored from settings that haven't been checked yet, and the checks under way.
 pub struct RecentCheck {
@@ -52,7 +52,7 @@ fn gone(path: &str) -> bool {
     matches!(std::fs::exists(path), Ok(false))
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Start checking the recent files restored from settings, and drop the ones found gone so
     /// far (called each frame).
     pub(crate) fn check_restored_recent(&mut self) {
@@ -89,7 +89,7 @@ mod tests {
     /// (CodeRabbit on #5692).
     #[test]
     fn a_file_opened_while_the_check_is_pending_stays() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         // No lanes: a job runs only when the test runs it.
         let queue = JobQueue::new(Arc::new(ManualJobs::new()), Wake::none(), QueueOptions { lanes: 0, ..QueueOptions::default() });
         app.recent_check = RecentCheck::new(queue);

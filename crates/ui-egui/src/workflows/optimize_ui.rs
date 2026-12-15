@@ -26,7 +26,7 @@ use pdfcraft_engine::{DocId, EditError, Hidden, OptimizeReport};
 // `crate::dialogs::host::{open, open_over}(app, dialog[, parent])` (pdf-hub-w2) and the facade paths above (`craft::ui::patterns::form_dialogs`, `craft::ui::table`,
 // `craft::ui::display::Text::show`, `Table::show_items(..).response`).
 use super::job_count::JobCount;
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::notices::{self, ProgressKey, ProgressNotice};
 
 /// The dialog's key; its answer is read back by [`pass`].
@@ -432,7 +432,7 @@ fn build_optimizer(fields: &mut DialogFields) -> ParamDialog<'_> {
 }
 
 /// Opens PDF Optimizer over the defaults.
-pub(crate) fn open_optimizer(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn open_optimizer(app: &mut PDFgearApp, ctx: &egui::Context) {
     let dialog = HostedParamDialog::new(ctx, OPTIMIZE_KEY, OptimizeDraft::default().to_fields(), build_optimizer);
     crate::dialogs::host::open(app, dialog);
 }
@@ -531,12 +531,12 @@ fn audit_row(rows: Arc<RwLock<Option<Vec<SpaceUse>>>>) -> Param {
 /// The Space Audit row, for a dialog that shows the audit among other rows (Properties ▸ Space Audit): reads the app's shared
 /// result each pass. It starts no measure, so a dialog may build it every pass; `properties.rs` runs `measure_space_audit`
 /// when Properties ▸ Space Audit opens and again after an edit.
-pub(crate) fn space_audit_param(app: &PdfCraftApp) -> Param {
+pub(crate) fn space_audit_param(app: &PDFgearApp) -> Param {
     audit_row(app.space_audit.clone())
 }
 
 /// Opens the audit dialog: over the Optimizer when `from_optimizer`, so its values survive, else alone.
-pub(crate) fn open_space_audit(app: &mut PdfCraftApp, ctx: &egui::Context, from_optimizer: bool) {
+pub(crate) fn open_space_audit(app: &mut PDFgearApp, ctx: &egui::Context, from_optimizer: bool) {
     app.measure_space_audit();
     let key = if from_optimizer { OPTIMIZER_AUDIT_KEY } else { SPACE_AUDIT_KEY };
     let rows = app.space_audit.clone();
@@ -552,7 +552,7 @@ pub(crate) fn open_space_audit(app: &mut PdfCraftApp, ctx: &egui::Context, from_
 
 /// The dialogs' side of a frame: applies the Optimizer's rules to its edits, opens the audit it asks for, runs the optimization it
 /// answers with, and takes in the measure's result.
-pub(crate) fn pass(app: &mut PdfCraftApp, ctx: &egui::Context) {
+pub(crate) fn pass(app: &mut PDFgearApp, ctx: &egui::Context) {
     let optimizer = dialog_id(OPTIMIZE_KEY);
     let mut audit = false;
     if let Some(dialog) = app.dialogs.get_mut_by_id::<HostedParamDialog>(optimizer) {
@@ -672,7 +672,7 @@ fn summary(r: &OptimizeReport) -> String {
     if parts.is_empty() { String::new() } else { format!("; {}", parts.join(", ")) }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// The active document and generation to which an audit result belongs.
     fn space_audit_key(&self) -> Option<(DocId, u64)> {
         let (_, id) = self.active_ids()?;
@@ -810,8 +810,8 @@ mod tests {
     #[test]
     fn audit_rejects_other_documents_and_old_generations() {
         let jobs = Arc::new(craft::host::ManualJobs::new());
-        let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(jobs.clone()).build();
-        let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+        let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).jobs(jobs.clone()).build();
+        let mut app = PDFgearApp::for_unit_tests_on(Arc::new(host));
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "first.txt", None, b"first".to_vec()).unwrap();
         let first = app.space_audit_key().unwrap();
@@ -856,8 +856,8 @@ mod tests {
     #[test]
     fn cancelling_a_queued_optimization_stops_the_worker() {
         let jobs = Arc::new(craft::host::ManualJobs::new());
-        let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(jobs.clone()).build();
-        let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+        let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).jobs(jobs.clone()).build();
+        let mut app = PDFgearApp::for_unit_tests_on(Arc::new(host));
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "notes.txt", None, b"hello".to_vec()).unwrap();
         let (_, id) = app.active_ids().unwrap();
@@ -877,12 +877,12 @@ mod tests {
         let jobs = Arc::new(craft::host::ManualJobs::new());
         let host_jobs = jobs.clone();
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
+            crate::PDFgearApp::install_runtime(&cc.egui_ctx);
             {
-                let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" })
+                let host = craft::host::Host::builder(craft::host::AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" })
                     .jobs(host_jobs.clone())
                     .build();
-                let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+                let mut app = PDFgearApp::for_unit_tests_on(Arc::new(host));
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "notes.txt", None, b"hello".to_vec()).unwrap();
                 let (_, doc) = app.active_ids().unwrap();

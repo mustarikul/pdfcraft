@@ -10,7 +10,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_engine::MarkKind;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 use serde_json::json;
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
@@ -53,13 +53,13 @@ impl egui_kittest::TestRenderer for Uploads {
 
 /// The app in a harness whose background jobs wait until the test releases them.
 struct Rig {
-    h: Harness<'static, PdfCraftApp>,
+    h: Harness<'static, PDFgearApp>,
     jobs: Arc<ManualJobs>,
     uploads: Uploads,
 }
 
 impl Deref for Rig {
-    type Target = Harness<'static, PdfCraftApp>;
+    type Target = Harness<'static, PDFgearApp>;
     fn deref(&self) -> &Self::Target {
         &self.h
     }

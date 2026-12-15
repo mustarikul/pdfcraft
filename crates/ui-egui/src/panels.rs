@@ -3,7 +3,7 @@
 
 use pdfcraft_engine::catalog::{self, Availability, TOOL_GROUPS, ToolGroup, ToolItem};
 
-use crate::{LeftPanel, PdfCraftApp, RightPanel};
+use crate::{LeftPanel, PDFgearApp, RightPanel};
 
 pub(super) mod all_tools_ui;
 mod attachments;

@@ -7,7 +7,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_render::DestView;
 use pdfcraft_ui_egui::canvas::Fit;
-use pdfcraft_ui_egui::{OpenOutcome, PdfCraftApp, RightPanel};
+use pdfcraft_ui_egui::{OpenOutcome, PDFgearApp, RightPanel};
 
 /// Six Letter (612×792) pages, objects 3 to 8; `catalog` is added to the catalog dictionary.
 /// Object 9 is an outline (one bookmark, object 10) that `/Outlines 9 0 R` can use.
@@ -35,7 +35,7 @@ fn fixture(catalog: &str) -> Vec<u8> {
     out
 }
 
-fn harness(catalog: &str) -> Harness<'static, PdfCraftApp> {
+fn harness(catalog: &str) -> Harness<'static, PDFgearApp> {
     let bytes = fixture(catalog);
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -53,7 +53,7 @@ fn harness(catalog: &str) -> Harness<'static, PdfCraftApp> {
 }
 
 /// Run frames until rendering has finished and the layout holds still.
-fn settle(h: &mut Harness<'static, PdfCraftApp>) {
+fn settle(h: &mut Harness<'static, PDFgearApp>) {
     for _ in 0..200 {
         h.run_steps(2);
         if !h.state().render_pending() {
@@ -65,7 +65,7 @@ fn settle(h: &mut Harness<'static, PdfCraftApp>) {
 
 /// The page at the top of the window and the user-space height there: where a bookmark made now
 /// (⌘B) goes.
-fn window_top(h: &mut Harness<'static, PdfCraftApp>) -> (usize, f32) {
+fn window_top(h: &mut Harness<'static, PDFgearApp>) -> (usize, f32) {
     h.key_press_modifiers(Modifiers::COMMAND, Key::B);
     h.run_steps(3);
     let id = h.state().views[0].id;
@@ -78,7 +78,7 @@ fn window_top(h: &mut Harness<'static, PdfCraftApp>) -> (usize, f32) {
 }
 
 /// The left edge of `page` on screen and its scale (screen points per user-space point).
-fn page_left(h: &Harness<'static, PdfCraftApp>, page: usize) -> (f32, f32) {
+fn page_left(h: &Harness<'static, PDFgearApp>, page: usize) -> (f32, f32) {
     let rects = h.state().views[0].visible_page_rects();
     let (_, r) = rects.iter().find(|(p, _)| *p == page).expect("the page is shown");
     (r.left(), r.width() / 612.0)
@@ -213,7 +213,7 @@ fn manual(test: &str) -> String {
 
 /// A window with no document, in English.
 #[cfg(not(target_arch = "wasm32"))]
-fn bare_window() -> Harness<'static, PdfCraftApp> {
+fn bare_window() -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -229,7 +229,7 @@ fn bare_window() -> Harness<'static, PdfCraftApp> {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_file_named_with_open_parameters_opens_at_their_destination() {
-    // #3425: a help system starts PdfCraft with `manual.pdf#nameddest=…`.
+    // #3425: a help system starts PDFgear with `manual.pdf#nameddest=…`.
     let path = manual("launch");
     for (parameters, page) in [("#nameddest=Load Flow", 3), ("#nameddest=intro", 1), ("#intro", 1), ("#page=5", 4), ("#zoom=200", 2)] {
         let mut h = bare_window();

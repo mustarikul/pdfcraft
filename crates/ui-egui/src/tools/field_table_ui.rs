@@ -34,7 +34,7 @@ use pdfcraft_render::PageInfo;
 use serde_json::{Value as Json, json};
 
 use crate::canvas::PageXform;
-use crate::{PdfCraftApp, i18n};
+use crate::{PDFgearApp, i18n};
 
 /// The table being set up in the window, and where it goes.
 #[derive(Clone, Debug)]
@@ -215,7 +215,7 @@ impl StackDialog for FieldTableDialog {
 
 /// Opens the window for a table filling `rect` (view space) on `page` of `doc`, at edit `generation`, over a form whose
 /// fields are `form`. Nothing opens when the page is not there.
-pub(crate) fn open(app: &mut PdfCraftApp, doc: DocId, page: usize, rect: [f64; 4], form: &[FormField], generation: u64) {
+pub(crate) fn open(app: &mut PDFgearApp, doc: DocId, page: usize, rect: [f64; 4], form: &[FormField], generation: u64) {
     let Some(info) = app.session.get(doc).and_then(|d| d.info.pages.get(page)).cloned() else { return };
     let draft = FieldTableDraft::new(doc, page, rect, form, generation);
     crate::dialogs::host::open(app, FieldTableDialog { draft, info, form: form.to_vec(), held: HeldAnswer::new() });
@@ -223,7 +223,7 @@ pub(crate) fn open(app: &mut PdfCraftApp, doc: DocId, page: usize, rect: [f64; 4
 
 /// Closes the window when its page or document is no longer what it was opened on, and adds the table when asked to; once per
 /// pass from the dialogs' results.
-pub(crate) fn pass(app: &mut PdfCraftApp, ctx: &Context) {
+pub(crate) fn pass(app: &mut PDFgearApp, ctx: &Context) {
     let Some(dialog) = app.dialogs.get::<FieldTableDialog>() else { return };
     let (doc, page, generation) = (dialog.draft.doc, dialog.draft.page, dialog.draft.generation);
     // The window belongs to one page of one document, while that document is being prepared.

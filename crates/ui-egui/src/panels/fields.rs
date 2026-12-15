@@ -14,7 +14,7 @@ use pdfcraft_render::{DocInfo, Field, FieldKind};
 
 use super::right::PanelResult;
 use super::{Nav, empty_state};
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// The part that moves a field earlier in its page's tab order.
 const EARLIER: TrailingPart = TrailingPart::new(0);
@@ -129,7 +129,7 @@ fn changed(current: Vec<FieldRow>, change: &SelectionChange<FieldRow>) -> Vec<Fi
 }
 
 /// Show the Fields panel for the active document.
-pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
+pub(crate) fn show(app: &mut PDFgearApp, ui: &mut egui::Ui) -> PanelResult {
     let mut result = PanelResult::default();
     let preparing = app.is_preparing();
     let Some((index, id)) = app.active_ids() else { return result };

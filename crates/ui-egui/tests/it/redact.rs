@@ -9,9 +9,9 @@ use egui::Pos2;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::{PdfCraftApp, SaveTarget};
+use pdfcraft_ui_egui::{PDFgearApp, SaveTarget};
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -28,7 +28,7 @@ fn harness() -> Harness<'static, PdfCraftApp> {
 
 /// The app with the file at `path` open, whose file pickers answer from `files`: a Save writes into
 /// `files` (read back with `files.file(..)`), not to disk.
-fn harness_on_file(path: String, files: Arc<ScriptedFiles>) -> Harness<'static, PdfCraftApp> {
+fn harness_on_file(path: String, files: Arc<ScriptedFiles>) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -50,17 +50,17 @@ fn pick(files: &ScriptedFiles, path: &std::path::Path) {
 }
 
 /// The text of the newest notice card the main window shows.
-fn latest_notice(h: &Harness<'static, PdfCraftApp>) -> String {
+fn latest_notice(h: &Harness<'static, PDFgearApp>) -> String {
     crate::support::shown_notice(h).unwrap_or_default()
 }
 
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
+fn at(h: &Harness<'static, PDFgearApp>, x: f32, y: f32) -> Pos2 {
     let r = h.state().views[0].page_screen_rect(0).expect("on screen");
     let k = r.width() / 300.0;
     r.min + egui::vec2(x * k, y * k)
 }
 
-fn marks(h: &Harness<'static, PdfCraftApp>) -> usize {
+fn marks(h: &Harness<'static, PDFgearApp>) -> usize {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().redaction_marks()
 }
@@ -346,7 +346,7 @@ fn undoing_saved_redactions_while_the_save_dialog_is_open_asks_again() {
     // Picks stay open until answered: the Save dialog is on screen while Undo runs.
     let files = Arc::new(ScriptedFiles::held());
     let mut h = harness_on_file(path, files.clone());
-    let apply = |h: &mut Harness<'static, PdfCraftApp>| {
+    let apply = |h: &mut Harness<'static, PDFgearApp>| {
         h.execute("redact.pages");
         h.run_steps(2);
         h.get_by_label("OK").click();

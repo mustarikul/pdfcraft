@@ -1,0 +1,99 @@
+name: PDFgear Windows portable
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pdfgear-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64-portable:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    env:
+      TARGET: x86_64-pc-windows-msvc
+      PDFCRAFT_BUILD_CHANNEL: stable
+      PDFCRAFT_REQUIRE_WINRES: '1'
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal --target $env:TARGET
+          rustup default stable
+          rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: offline-v1
+
+      - name: Remove the network code (no internet, no admin rights needed)
+        shell: pwsh
+        run: |
+          cargo fetch --locked --target $env:TARGET
+          if ($LASTEXITCODE -ne 0) { throw "cargo fetch failed ($LASTEXITCODE)" }
+          python packaging/windows/pdfgear-no-network.py
+          if ($LASTEXITCODE -ne 0) { throw 'removing the network code failed' }
+
+      - name: Build PDFgear.exe
+        shell: pwsh
+        run: |
+          cargo build --release --locked -p pdfcraft --target $env:TARGET
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed ($LASTEXITCODE)" }
+          if (-not (Test-Path "target/$env:TARGET/release/PDFgear.exe")) { throw 'PDFgear.exe was not produced' }
+          # Proof the offline patch is inside the exe that ships.
+          if ([int](Get-Content .pdfgear-nonet) -gt 0) {
+            $bytes = [IO.File]::ReadAllBytes("target/$env:TARGET/release/PDFgear.exe")
+            if (-not [Text.Encoding]::ASCII.GetString($bytes).Contains('PDFgear: network access is removed')) { throw 'the offline patch is NOT in PDFgear.exe' }
+            Write-Host 'Verified: PDFgear.exe has no way online.'
+          }
+
+      - name: Fetch OCR models
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/models | Out-Null
+          cargo xtask models "$PWD/dist/models"
+          if ($LASTEXITCODE -ne 0) { throw "cargo xtask models failed ($LASTEXITCODE)" }
+          Remove-Item -Force dist/models/*.part -ErrorAction SilentlyContinue
+
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          $ver = $null; $in = $false
+          foreach ($l in Get-Content Cargo.toml) {
+            if ($l -match '^\s*\[') { $in = ($l.Trim() -eq '[workspace.package]'); continue }
+            if ($in -and $l -match '^\s*version\s*=\s*"([^"]+)"') { $ver = $Matches[1]; break }
+          }
+          if (-not $ver) { throw 'could not read the version from Cargo.toml' }
+          $name = "PDFgear-$ver-windows-x64-portable"
+          $dir  = "dist/$name"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item "target/$env:TARGET/release/PDFgear.exe" $dir
+          Copy-Item -Recurse dist/models "$dir/models"
+          foreach ($f in 'README.md','LICENSE-MIT','LICENSE-APACHE','NOTICE') { Copy-Item $f $dir }
+          Copy-Item packaging/windows/portable.txt $dir
+          Compress-Archive -Path $dir -DestinationPath "dist/$name.zip"
+          "ZIP=dist/$name.zip" >> $env:GITHUB_ENV
+          "TAGNAME=pdfgear-v$ver-build$env:GITHUB_RUN_NUMBER" >> $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PDFgear-windows-x64-portable
+          path: ${{ env.ZIP }}
+
+      - name: Publish a release (easy to download from a phone)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:TAGNAME $env:ZIP --title "PDFgear $env:TAGNAME" --notes "PDFgear for Windows, x64, portable." --target $env:GITHUB_SHA

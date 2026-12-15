@@ -9,7 +9,7 @@ use egui::{Pos2, pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_render::Annotation;
-use pdfcraft_ui_egui::{PdfCraftApp, QuickTool};
+use pdfcraft_ui_egui::{PDFgearApp, QuickTool};
 
 use crate::support;
 use crate::support::AppHarness as _;
@@ -30,11 +30,11 @@ endstream endobj
 trailer << /Root 1 0 R >>
 %%EOF";
 
-fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness(setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     harness_with_bytes(TEXT_FIXTURE.to_vec(), setup)
 }
 
-fn visible_page_harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn visible_page_harness(setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     harness(|app| {
         // Keep the whole small fixture visible below the window's chrome.
         app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -42,11 +42,11 @@ fn visible_page_harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harne
     })
 }
 
-fn harness_with_bytes(bytes: Vec<u8>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness_with_bytes(bytes: Vec<u8>, setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     harness_with_size(bytes, egui::vec2(1400.0, 900.0), setup)
 }
 
-fn harness_with_size(bytes: Vec<u8>, size: egui::Vec2, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness_with_size(bytes: Vec<u8>, size: egui::Vec2, setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(size).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -65,7 +65,7 @@ fn harness_with_size(bytes: Vec<u8>, size: egui::Vec2, setup: impl FnOnce(&mut P
 }
 
 /// Like [`harness`], with the clipboard the app copies to, which the test reads back.
-fn harness_copying(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'static, PdfCraftApp>, support::RecordingClipboard) {
+fn harness_copying(setup: impl FnOnce(&mut PDFgearApp) + 'static) -> (Harness<'static, PDFgearApp>, support::RecordingClipboard) {
     let clipboard = support::RecordingClipboard::default();
     let kept = clipboard.clone();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
@@ -86,13 +86,13 @@ fn harness_copying(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'
 }
 
 /// Like [`harness`], on a host whose file picker answers from `files`.
-fn harness_on_files(files: std::sync::Arc<ScriptedFiles>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness_on_files(files: std::sync::Arc<ScriptedFiles>, setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
-            let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
+            let info = AppInfo { id: "pdfcraft", name: "PDFgear", version: env!("CARGO_PKG_VERSION") };
             let host = Host::builder(info).files(files).build();
-            let mut app = PdfCraftApp::with_host(std::sync::Arc::new(host), crate::control::services());
+            let mut app = PDFgearApp::with_host(std::sync::Arc::new(host), crate::control::services());
             app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "text.pdf", None, TEXT_FIXTURE.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
@@ -106,29 +106,29 @@ fn harness_on_files(files: std::sync::Arc<ScriptedFiles>, setup: impl FnOnce(&mu
     h
 }
 
-fn undo(h: &mut Harness<'static, PdfCraftApp>) {
+fn undo(h: &mut Harness<'static, PDFgearApp>) {
     let ctx = h.ctx.clone();
     h.state_mut().undo(&ctx);
 }
 
-fn redo(h: &mut Harness<'static, PdfCraftApp>) {
+fn redo(h: &mut Harness<'static, PDFgearApp>) {
     let ctx = h.ctx.clone();
     h.state_mut().redo(&ctx);
 }
 
 /// Opens Comment Properties for the comment at (`page`, `index`), with the harness's context.
-fn open_comment_props(h: &mut Harness<'static, PdfCraftApp>, page: usize, index: usize) {
+fn open_comment_props(h: &mut Harness<'static, PDFgearApp>, page: usize, index: usize) {
     let ctx = h.ctx.clone();
     h.state_mut().open_comment_props(&ctx, page, index);
 }
 
 /// A point on page 1 in PDF user space → screen (no rotation; MediaBox 300×200).
-fn at(h: &Harness<'static, PdfCraftApp>, x: f32, y: f32) -> Pos2 {
+fn at(h: &Harness<'static, PDFgearApp>, x: f32, y: f32) -> Pos2 {
     let r = h.state().views[0].page_screen_rect(0).expect("page 1 on screen");
     pos2(r.left() + x / 300.0 * r.width(), r.top() + (200.0 - y) / 200.0 * r.height())
 }
 
-fn drag(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
+fn drag(h: &mut Harness<'static, PDFgearApp>, from: Pos2, to: Pos2) {
     h.hover_at(from);
     h.run_steps(1);
     h.drag_at(from);
@@ -141,7 +141,7 @@ fn drag(h: &mut Harness<'static, PdfCraftApp>, from: Pos2, to: Pos2) {
     h.run_steps(3);
 }
 
-fn click(h: &mut Harness<'static, PdfCraftApp>, p: Pos2) {
+fn click(h: &mut Harness<'static, PDFgearApp>, p: Pos2) {
     h.hover_at(p);
     h.run_steps(1);
     h.drag_at(p);
@@ -151,18 +151,18 @@ fn click(h: &mut Harness<'static, PdfCraftApp>, p: Pos2) {
 }
 
 /// Drag between two page points (user space).
-fn drag_pt(h: &mut Harness<'static, PdfCraftApp>, a: (f32, f32), b: (f32, f32)) {
+fn drag_pt(h: &mut Harness<'static, PDFgearApp>, a: (f32, f32), b: (f32, f32)) {
     let (a, b) = (at(h, a.0, a.1), at(h, b.0, b.1));
     drag(h, a, b);
 }
 
 /// Click a page point (user space).
-fn click_pt(h: &mut Harness<'static, PdfCraftApp>, p: (f32, f32)) {
+fn click_pt(h: &mut Harness<'static, PDFgearApp>, p: (f32, f32)) {
     let p = at(h, p.0, p.1);
     click(h, p);
 }
 /// Click a page point with modifier keys held (⌘-click adds a comment to the selection).
-fn click_pt_with(h: &mut Harness<'static, PdfCraftApp>, p: (f32, f32), modifiers: egui::Modifiers) {
+fn click_pt_with(h: &mut Harness<'static, PDFgearApp>, p: (f32, f32), modifiers: egui::Modifiers) {
     let p = at(h, p.0, p.1);
     h.hover_at(p);
     h.event(egui::Event::ModifiersChanged(modifiers));
@@ -176,11 +176,11 @@ fn click_pt_with(h: &mut Harness<'static, PdfCraftApp>, p: (f32, f32), modifiers
 }
 
 /// A text field by its placeholder ("Add a comment", "Add a reply").
-fn field<'a>(h: &'a Harness<'static, PdfCraftApp>, placeholder: &'a str) -> egui_kittest::Node<'a> {
+fn field<'a>(h: &'a Harness<'static, PDFgearApp>, placeholder: &'a str) -> egui_kittest::Node<'a> {
     h.query_all_by(|n| n.placeholder() == Some(placeholder)).next().unwrap_or_else(|| panic!("no field {placeholder:?}"))
 }
 
-fn comments(h: &Harness<'static, PdfCraftApp>) -> Vec<Annotation> {
+fn comments(h: &Harness<'static, PDFgearApp>) -> Vec<Annotation> {
     let s = h.state();
     s.session.get(s.views[0].id).unwrap().info.annotations.clone()
 }
@@ -379,35 +379,35 @@ fn a_new_highlight_opens_its_note_for_typing() {
 
 /// The Comments panel's editor for a comment's note (labelled "Edit", distinct from the panel's
 /// top "Add a comment" field and each card's "Add a reply" field).
-fn note_editor<'a>(h: &'a Harness<'static, PdfCraftApp>) -> egui_kittest::Node<'a> {
+fn note_editor<'a>(h: &'a Harness<'static, PDFgearApp>) -> egui_kittest::Node<'a> {
     h.query_all_by(|n| n.role() == egui::accesskit::Role::MultilineTextInput && !n.is_hidden() && n.label().as_deref() == Some("Edit"))
         .next()
         .expect("note editor")
 }
 
 /// The text in the open note editor.
-fn note(h: &Harness<'static, PdfCraftApp>) -> Option<String> {
+fn note(h: &Harness<'static, PDFgearApp>) -> Option<String> {
     h.state().views[0].session.comments.panel.editing.as_ref().map(|(_, _, text)| text.clone())
 }
 
 /// The open pop-up windows on screen whose comment is by `author`: `NotePopup`'s access nodes,
 /// labelled with the title of the window's first message, the comment's kind and author
 /// ("Note – Tester").
-fn popup_windows<'a>(h: &'a Harness<'static, PdfCraftApp>, author: &str) -> Vec<egui_kittest::Node<'a>> {
+fn popup_windows<'a>(h: &'a Harness<'static, PDFgearApp>, author: &str) -> Vec<egui_kittest::Node<'a>> {
     // The window is `NoteWindow`, a `Role::GROUP` container labelled with the first message's title.
     let tail = format!("– {author}");
     h.query_all_by(move |n| n.role() == Role::Group && n.label().is_some_and(|l| l.ends_with(&tail))).collect()
 }
 
 /// The window rect of the only pop-up of `author`'s comment, in screen points.
-fn popup_rect(h: &Harness<'static, PdfCraftApp>, author: &str) -> egui::Rect {
+fn popup_rect(h: &Harness<'static, PDFgearApp>, author: &str) -> egui::Rect {
     let windows = popup_windows(h, author);
     assert_eq!(windows.len(), 1, "one pop-up of {author}'s comment");
     windows[0].rect()
 }
 
 /// A letter key as a keyboard sends it: the key goes down, types its letter and comes up.
-fn type_key(h: &mut Harness<'static, PdfCraftApp>, key: egui::Key, letter: &str) {
+fn type_key(h: &mut Harness<'static, PDFgearApp>, key: egui::Key, letter: &str) {
     h.key_down(key);
     h.event(egui::Event::Text(letter.into()));
     h.key_up(key);
@@ -415,7 +415,7 @@ fn type_key(h: &mut Harness<'static, PdfCraftApp>, key: egui::Key, letter: &str)
 }
 
 /// Highlight glyphs `from..to` of page 1's text with the highlighter.
-fn highlight_text(h: &mut Harness<'static, PdfCraftApp>, from: usize, to: usize) {
+fn highlight_text(h: &mut Harness<'static, PDFgearApp>, from: usize, to: usize) {
     let (a, b) = {
         let v = &h.state().views[0];
         (v.glyph_screen_pos(0, from).expect("text layer"), v.glyph_screen_pos(0, to).expect("glyph"))
@@ -884,7 +884,7 @@ fn shapes_and_ink_are_drawn_by_dragging() {
 /// [`pen_harness`] the render jobs wait for the test, so the raster the commit asks for can't
 /// arrive before the test looks, however fast it renders; a test lets it through with
 /// `support::settle_held`.
-fn stroke_without_settling(h: &mut Harness<'static, PdfCraftApp>, a: (f32, f32), b: (f32, f32)) {
+fn stroke_without_settling(h: &mut Harness<'static, PDFgearApp>, a: (f32, f32), b: (f32, f32)) {
     let (from, to) = (at(h, a.0, a.1), at(h, b.0, b.1));
     h.hover_at(from);
     h.run_steps(1);
@@ -905,7 +905,7 @@ const PEN_WIDTH: f64 = 7.0;
 
 /// A harness with the Ink tool armed in the pen colour and width above, whose jobs (the page
 /// renders among them) wait until the test runs them; the pages are rendered once before it returns.
-fn pen_harness() -> (Harness<'static, PdfCraftApp>, std::sync::Arc<craft::host::ManualJobs>) {
+fn pen_harness() -> (Harness<'static, PDFgearApp>, std::sync::Arc<craft::host::ManualJobs>) {
     let (app, jobs) = crate::control::app_with_manual_jobs();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -927,7 +927,7 @@ fn pen_harness() -> (Harness<'static, PdfCraftApp>, std::sync::Arc<craft::host::
 }
 
 /// How many path shapes of the last frame are painted in the pen's colour and width.
-fn pen_paths(h: &Harness<'static, PdfCraftApp>) -> usize {
+fn pen_paths(h: &Harness<'static, PDFgearApp>) -> usize {
     fn walk(shape: &egui::Shape, colour: egui::Color32, width: f32, out: &mut usize) {
         match shape {
             egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| walk(s, colour, width, out)),
@@ -1058,7 +1058,7 @@ fn the_composer_hides_while_its_comment_is_scrolled_away() {
     click_pt(&mut h, (250.0, 180.0));
     field(&h, "Add a comment").type_text("Draft");
     h.run_steps(2);
-    let editors = |h: &Harness<'static, PdfCraftApp>| -> Vec<egui::Rect> {
+    let editors = |h: &Harness<'static, PDFgearApp>| -> Vec<egui::Rect> {
         h.query_all_by(|n| n.role() == egui::accesskit::Role::MultilineTextInput && !n.is_hidden()).map(|n| n.rect()).collect()
     };
     let viewport = h.state().views[0].viewport_rect();
@@ -1105,13 +1105,13 @@ fn the_edit_composer_shows_while_part_of_its_comment_is_on_screen() {
 }
 
 /// The rectangle of the comment whose text starts with `text`.
-fn rect_of(h: &Harness<'static, PdfCraftApp>, text: &str) -> [f32; 4] {
+fn rect_of(h: &Harness<'static, PDFgearApp>, text: &str) -> [f32; 4] {
     let c = comments(h);
     c.iter().find(|a| a.contents.as_deref().is_some_and(|t| t.starts_with(text))).unwrap_or_else(|| panic!("no comment {text:?}: {c:?}")).rect
 }
 
 /// Post `text` in the open text box composer.
-fn post_text(h: &mut Harness<'static, PdfCraftApp>, text: &str) {
+fn post_text(h: &mut Harness<'static, PDFgearApp>, text: &str) {
     field(h, "Type text").type_text(text);
     h.run_steps(2);
     h.get_by_label("Post").click();
@@ -1181,7 +1181,7 @@ fn a_dragged_text_box_follows_a_rotated_view() {
         h.set_option("zoom", "150").unwrap();
         h.run_steps(3);
         crate::support::settle(&mut h);
-        let screen = |h: &Harness<'static, PdfCraftApp>, x: f32, y: f32| {
+        let screen = |h: &Harness<'static, PDFgearApp>, x: f32, y: f32| {
             let r = h.state().views[0].page_screen_rect(0).expect("page 1 on screen");
             let (u, v) = (x / 300.0, (200.0 - y) / 200.0);
             let (a, b) = if rotation == 90 { (1.0 - v, u) } else { (v, 1.0 - u) };
@@ -1243,7 +1243,7 @@ fn line_ends_are_dragged_to_change_length_and_angle() {
     drag_pt(&mut h, (40.0, 100.0), (140.0, 100.0));
     let line = comments(&h).into_iter().find(|a| a.subtype == "Line").expect("a line");
     assert_eq!(line.points.len(), 2);
-    let ends = |h: &Harness<'static, PdfCraftApp>| comments(h).into_iter().find(|a| a.index == line.index).unwrap().points;
+    let ends = |h: &Harness<'static, PDFgearApp>| comments(h).into_iter().find(|a| a.index == line.index).unwrap().points;
     // With the line tool, a drag from the end just drawn draws another line.
     let first = ends(&h);
     drag_pt(&mut h, (first[1][0], first[1][1]), (140.0, 40.0));
@@ -1372,11 +1372,11 @@ fn the_rubber_band_shows_the_closing_side_with_shift_held() {
 #[test]
 fn shift_holds_new_lines_and_sides_level_or_plumb() {
     let mut h = visible_page_harness(|app| app.set_option(&egui::Context::default(), "quick", "line").unwrap());
-    let shift = |h: &mut Harness<'static, PdfCraftApp>, on: bool| {
+    let shift = |h: &mut Harness<'static, PDFgearApp>, on: bool| {
         h.event(egui::Event::ModifiersChanged(if on { egui::Modifiers::SHIFT } else { egui::Modifiers::NONE }));
         h.run_steps(1);
     };
-    let points = |h: &Harness<'static, PdfCraftApp>, subtype: &str| {
+    let points = |h: &Harness<'static, PDFgearApp>, subtype: &str| {
         // In the order drawn: the list isn't sorted by index.
         let mut drawn: Vec<_> = comments(h).into_iter().filter(|a| a.subtype == subtype).collect();
         drawn.sort_by_key(|a| a.index);
@@ -1467,14 +1467,14 @@ fn panel_posts_comment_and_reply_row() {
 
 // PLAN: pdf-comments-w11 keeps these row keys private to `dialogs/comment_props.rs`; an integration test cannot import a
 // `pub(crate)` constant, so w11 must make them `pub` for this file to share them. Assumed
-// `PdfCraftApp::comment_props: Option<CommentPropsDialog { id, .. }>` and
-// `PdfCraftApp::dialogs.get_mut_by_id::<HostedParamDialog>(id)` for the hosted Comment Properties
+// `PDFgearApp::comment_props: Option<CommentPropsDialog { id, .. }>` and
+// `PDFgearApp::dialogs.get_mut_by_id::<HostedParamDialog>(id)` for the hosted Comment Properties
 // dialog (pdf-comments-w11); the row keys are the dialog's own (`comment.props.colour`, ...).
 const PROP_COLOUR: &str = "comment.props.colour";
 const PROP_FILL: &str = "comment.props.fill";
 
 /// Write the row `key` of the open Comment Properties dialog; the dialog shows it in its next pass.
-fn set_prop(h: &mut Harness<'static, PdfCraftApp>, key: &str, value: FieldValue) {
+fn set_prop(h: &mut Harness<'static, PDFgearApp>, key: &str, value: FieldValue) {
     let app = h.state_mut();
     let id = app.comment_props.as_ref().expect("Comment Properties is open").id;
     app.dialogs.get_mut_by_id::<HostedParamDialog>(id).expect("the hosted dialog is open").set_field(key, value);
@@ -1482,7 +1482,7 @@ fn set_prop(h: &mut Harness<'static, PdfCraftApp>, key: &str, value: FieldValue)
 }
 
 /// Take the value of the row `key` of the open Comment Properties dialog away ("No fill").
-fn clear_prop(h: &mut Harness<'static, PdfCraftApp>, key: &str) {
+fn clear_prop(h: &mut Harness<'static, PDFgearApp>, key: &str) {
     let app = h.state_mut();
     let id = app.comment_props.as_ref().expect("Comment Properties is open").id;
     app.dialogs.get_mut_by_id::<HostedParamDialog>(id).expect("the hosted dialog is open").clear_field(key);
@@ -1490,7 +1490,7 @@ fn clear_prop(h: &mut Harness<'static, PdfCraftApp>, key: &str) {
 }
 
 /// Accept the open Comment Properties dialog with its OK button.
-fn accept_props(h: &mut Harness<'static, PdfCraftApp>) {
+fn accept_props(h: &mut Harness<'static, PDFgearApp>) {
     h.get_by_label("OK").click();
     h.run_steps(3);
 }
@@ -1561,7 +1561,7 @@ fn shapes_take_a_fill_colour_from_the_quick_bar_and_properties() {
     assert_eq!(h.state().comment_prefs.style(CommentTool::Line).fill, None);
     h.run_steps(2);
     drag_pt(&mut h, (40.0, 100.0), (140.0, 40.0));
-    let fill_of = |h: &Harness<'static, PdfCraftApp>, index: usize| {
+    let fill_of = |h: &Harness<'static, PDFgearApp>, index: usize| {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
         let p = doc.comment_props(0, index).unwrap();
@@ -1691,7 +1691,7 @@ fn comment_properties_set_each_parts_opacity() {
     h.state_mut().comment_prefs.set_fill(CommentTool::Rectangle, Some([1.0, 1.0, 0.0]));
     h.run_steps(2);
     drag_pt(&mut h, (40.0, 100.0), (140.0, 40.0));
-    let props = |h: &Harness<'static, PdfCraftApp>, index: usize| {
+    let props = |h: &Harness<'static, PDFgearApp>, index: usize| {
         let s = h.state();
         let p = s.session.get(s.views[0].id).unwrap().comment_props(0, index).unwrap();
         (p.opacity, p.fill_opacity, p.text_opacity)
@@ -1912,12 +1912,12 @@ fn names_reply(label: &str, text: &str) -> bool {
 }
 
 /// The reply rows of the Comments panel.
-fn reply_rows<'a>(h: &'a Harness<'static, PdfCraftApp>) -> Vec<egui_kittest::Node<'a>> {
+fn reply_rows<'a>(h: &'a Harness<'static, PDFgearApp>) -> Vec<egui_kittest::Node<'a>> {
     h.query_all_by(|n| n.role() == Role::Group && n.label().is_some_and(|l| l.contains(": "))).collect()
 }
 
 /// The reply row that shows `text`.
-fn reply_row<'a>(h: &'a Harness<'static, PdfCraftApp>, text: &str) -> egui_kittest::Node<'a> {
+fn reply_row<'a>(h: &'a Harness<'static, PDFgearApp>, text: &str) -> egui_kittest::Node<'a> {
     let wanted = text.to_owned();
     h.query_all_by(move |n| n.role() == Role::Group && n.label().is_some_and(|l| names_reply(&l, &wanted)))
         .next()
@@ -1925,25 +1925,25 @@ fn reply_row<'a>(h: &'a Harness<'static, PdfCraftApp>, text: &str) -> egui_kitte
 }
 
 /// How many reply rows show `text`.
-fn reply_rows_showing(h: &Harness<'static, PdfCraftApp>, text: &str) -> usize {
+fn reply_rows_showing(h: &Harness<'static, PDFgearApp>, text: &str) -> usize {
     let text = text.to_owned();
     h.query_all_by(move |n| n.role() == Role::Group && n.label().is_some_and(|l| names_reply(&l, &text))).count()
 }
 
 /// The "…" (More) of the reply row that shows `text`: the one inside that row.
-fn reply_options<'a>(h: &'a Harness<'static, PdfCraftApp>, text: &str) -> egui_kittest::Node<'a> {
+fn reply_options<'a>(h: &'a Harness<'static, PDFgearApp>, text: &str) -> egui_kittest::Node<'a> {
     let row = reply_row(h, text).rect();
     h.query_all_by_label("More").find(|b| row.contains(b.rect().center())).expect("a reply menu")
 }
 
 /// The "…" (More) of a card itself, outside every reply row.
-fn card_options<'a>(h: &'a Harness<'static, PdfCraftApp>) -> egui_kittest::Node<'a> {
+fn card_options<'a>(h: &'a Harness<'static, PDFgearApp>) -> egui_kittest::Node<'a> {
     let replies: Vec<egui::Rect> = reply_rows(h).iter().map(|r| r.rect()).collect();
     h.query_all_by_label("More").find(|b| !replies.iter().any(|r| r.contains(b.rect().center()))).expect("a card menu")
 }
 
 /// How many reply rows have their own "…".
-fn reply_menus(h: &Harness<'static, PdfCraftApp>) -> usize {
+fn reply_menus(h: &Harness<'static, PDFgearApp>) -> usize {
     let replies: Vec<egui::Rect> = reply_rows(h).iter().map(|r| r.rect()).collect();
     h.query_all_by_label("More").filter(|b| replies.iter().any(|r| r.contains(b.rect().center()))).count()
 }
@@ -1970,7 +1970,7 @@ fn delete_one_reply_row() {
     });
     h.run_steps(4);
     crate::support::settle(&mut h);
-    let texts = |h: &Harness<'static, PdfCraftApp>| -> Vec<String> { comments(h).iter().filter_map(|a| a.contents.clone()).collect() };
+    let texts = |h: &Harness<'static, PDFgearApp>| -> Vec<String> { comments(h).iter().filter_map(|a| a.contents.clone()).collect() };
     let all = ["Wrong reply", "The comment", "Right reply", "Answer to the wrong reply", "Accepted set by Ben"];
     assert_eq!(texts(&h), all);
     assert_eq!(reply_menus(&h), 3, "each reply has one; the status is a badge");
@@ -2047,7 +2047,7 @@ trailer << /Root 1 0 R >>
 
 /// Opens the inline editor on the reply that shows `text`, from its "…" menu, and types `draft`
 /// into it without saving.
-fn draft_reply(h: &mut Harness<'static, PdfCraftApp>, text: &str, draft: &str) {
+fn draft_reply(h: &mut Harness<'static, PDFgearApp>, text: &str, draft: &str) {
     reply_options(h, text).click();
     h.run_steps(2);
     h.query_all_by_label("Edit").last().expect("the reply menu's Edit, after the toolbar tab").click();
@@ -2072,7 +2072,7 @@ fn undo_and_redo_close_a_reply_editor_left_open() {
         app.set_option(&egui::Context::default(), "panel", "comments").unwrap();
         app.views[0].session.comments.select_only((0, 0));
     });
-    let texts = |h: &Harness<'static, PdfCraftApp>| -> Vec<String> { comments(h).iter().filter_map(|a| a.contents.clone()).collect() };
+    let texts = |h: &Harness<'static, PDFgearApp>| -> Vec<String> { comments(h).iter().filter_map(|a| a.contents.clone()).collect() };
     let all = ["The comment", "Reply A", "Reply B", "Reply C"];
     assert_eq!(texts(&h), all);
 
@@ -2089,7 +2089,7 @@ fn undo_and_redo_close_a_reply_editor_left_open() {
     h.run_steps(3);
     assert_eq!(texts(&h), all, "undo puts A back where B's editor now points");
     assert_eq!(note(&h), None, "the editor closes on undo");
-    let edit_fields = |h: &Harness<'static, PdfCraftApp>| {
+    let edit_fields = |h: &Harness<'static, PDFgearApp>| {
         h.query_all_by(|n| n.role() == Role::MultilineTextInput && !n.is_hidden() && n.label().as_deref() == Some("Edit")).count()
     };
     assert_eq!(edit_fields(&h), 0, "no draft is left to save over A");
@@ -2174,7 +2174,7 @@ fn replies_that_lead_nowhere_stay_comments_and_deeper_replies_join_their_thread(
 #[test]
 fn arrow_keys_leave_a_reply_to_an_unnamed_comment_where_it_is() {
     let mut h = harness_with_bytes(THREAD_EDGES.to_vec(), |app| app.set_option(&egui::Context::default(), "quick", "select").unwrap());
-    let rect = |h: &Harness<'static, PdfCraftApp>, text: &str| comments(h).into_iter().find(|a| a.contents.as_deref() == Some(text)).unwrap().rect;
+    let rect = |h: &Harness<'static, PDFgearApp>, text: &str| comments(h).into_iter().find(|a| a.contents.as_deref() == Some(text)).unwrap().rect;
     let (reply, parent) = (rect(&h, "Direct reply"), rect(&h, "Unnamed parent"));
     h.state_mut().views[0].session.comments.select_only((0, 1));
     h.key_press(egui::Key::ArrowRight);
@@ -2289,7 +2289,7 @@ fn the_panel_reveals_edits_and_reopens_a_late_thread_without_changing_its_replie
 }
 
 /// A page with one rectangle comment ("Reviewed"), the Comments panel open and nothing selected.
-fn flatten_harness() -> Harness<'static, PdfCraftApp> {
+fn flatten_harness() -> Harness<'static, PDFgearApp> {
     let mut h = harness(|app| {
         app.set_option(&egui::Context::default(), "panel", "comments").unwrap();
         app.set_option(&egui::Context::default(), "quick", "select").unwrap();
@@ -2313,7 +2313,7 @@ fn flatten_harness() -> Harness<'static, PdfCraftApp> {
 }
 
 /// Right-click the page at a point (user space) and settle.
-fn right_click_pt(h: &mut Harness<'static, PdfCraftApp>, p: (f32, f32)) {
+fn right_click_pt(h: &mut Harness<'static, PDFgearApp>, p: (f32, f32)) {
     let p = at(h, p.0, p.1);
     h.hover_at(p);
     h.run_steps(1);
@@ -2456,7 +2456,7 @@ fn polygons_clouds_connected_lines_callouts_and_inserted_text() {
     assert_eq!(h.state().quick_tool, QuickTool::Select);
 }
 
-fn drawn_points(h: &Harness<'static, PdfCraftApp>) -> usize {
+fn drawn_points(h: &Harness<'static, PDFgearApp>) -> usize {
     h.state().views[0].session.comments.tool.drawing().len()
 }
 
@@ -2569,7 +2569,7 @@ fn the_panel_shows_each_reviewers_status_and_only_my_checkmark() {
         h.state_mut().apply_edit(&ctx_h, pdfcraft_engine::Edit::SetAnnotationContents { page: 0, index, text: text.into() });
     }
     h.run_steps(2);
-    let cards = |h: &Harness<'static, PdfCraftApp>| {
+    let cards = |h: &Harness<'static, PDFgearApp>| {
         (h.query_all_by_label_contains("The rectangle").count(), h.query_all_by_label_contains("The oval").count())
     };
     assert_eq!(cards(&h), (1, 1), "both cards show");
@@ -2699,7 +2699,7 @@ fn a_text_only_text_box_made_default_gives_the_tool_its_texts_opacity() {
     let ctx_h = h.ctx.clone();
     assert!(h.state_mut().apply_edit(&ctx_h, Edit::PartOpacity { page: 0, index, fill: None, text: Some(0.5) }));
     h.run_steps(2);
-    let opacity = |h: &Harness<'static, PdfCraftApp>| h.state().comment_prefs.style(CommentTool::TextBox).opacity;
+    let opacity = |h: &Harness<'static, PDFgearApp>| h.state().comment_prefs.style(CommentTool::TextBox).opacity;
     assert!((opacity(&h) - 1.0).abs() < 1e-6);
     open_comment_props(&mut h, 0, index);
     h.run_steps(2);
@@ -2760,7 +2760,7 @@ fn the_border_colour_button_shows_the_selected_text_boxs_colour() {
     h.run_steps(2);
     // The colour the well shows: the swatch's colour value in the access tree, which is the
     // colour it is drawn in.
-    let shown = |h: &Harness<'static, PdfCraftApp>| NodeT::accesskit_node(&h.get_by_label("Border colour")).data().color_value();
+    let shown = |h: &Harness<'static, PDFgearApp>| NodeT::accesskit_node(&h.get_by_label("Border colour")).data().color_value();
     // A new text box comes selected.
     h.state_mut().views[0].session.comments.clear_selection();
     h.run_steps(3);
@@ -2971,7 +2971,7 @@ fn attachment_comment_fixture() -> Vec<u8> {
     out
 }
 
-fn attachment_harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn attachment_harness(setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
@@ -2988,7 +2988,7 @@ fn attachment_harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness
     h
 }
 
-fn open_tab_names(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+fn open_tab_names(h: &Harness<'static, PDFgearApp>) -> Vec<String> {
     let s = h.state();
     s.views.iter().filter_map(|v| s.session.get(v.id)).map(|d| d.name.clone()).collect()
 }
@@ -3151,7 +3151,7 @@ fn markup_hover_fixture(subtype: &str, rotation: u16, extra: &str, refs: &str) -
         .into_bytes()
 }
 
-fn markup_hover_harness(pdf: Vec<u8>, view_rotation: u16) -> Harness<'static, PdfCraftApp> {
+fn markup_hover_harness(pdf: Vec<u8>, view_rotation: u16) -> Harness<'static, PDFgearApp> {
     // Give the fixture a complete xref so byte comparisons do not measure repair-on-save.
     let doc = pdfcraft_cos::Document::open(std::sync::Arc::new(pdf)).expect("synthetic fixture parses");
     let pdf = pdfcraft_cos::write_full(&doc, &Default::default()).expect("writes complete fixture");
@@ -3176,7 +3176,7 @@ fn markup_hover_harness(pdf: Vec<u8>, view_rotation: u16) -> Harness<'static, Pd
 }
 
 /// Includes the document's crop/rotation and the independent Rotate View transform.
-fn hover_markup_at(h: &mut Harness<'static, PdfCraftApp>, x: f32, y: f32) {
+fn hover_markup_at(h: &mut Harness<'static, PDFgearApp>, x: f32, y: f32) {
     let p = {
         let app = h.state();
         let v = &app.views[0];
@@ -3706,7 +3706,7 @@ fn a_group_is_one_comment_in_the_panel_and_on_the_page() {
 /// reply and the Circle stays, a comment of its own.
 #[test]
 fn delete_deletes_the_group_member_clicked() {
-    let shapes = |h: &Harness<'static, PdfCraftApp>| -> Vec<(String, bool)> {
+    let shapes = |h: &Harness<'static, PDFgearApp>| -> Vec<(String, bool)> {
         let mut out: Vec<(String, bool)> = comments(h).iter().filter(|a| a.subtype != "Text").map(|a| (a.subtype.clone(), a.is_comment())).collect();
         out.sort();
         out
@@ -3734,7 +3734,7 @@ fn delete_deletes_the_group_member_clicked() {
 /// the page click remembered.
 #[test]
 fn choosing_the_groups_card_makes_delete_act_on_the_card_not_the_member_clicked() {
-    let shapes = |h: &Harness<'static, PdfCraftApp>| -> Vec<String> {
+    let shapes = |h: &Harness<'static, PDFgearApp>| -> Vec<String> {
         let mut out: Vec<String> = comments(h).iter().filter(|a| a.subtype != "Text").map(|a| a.subtype.clone()).collect();
         out.sort();
         out
@@ -3763,7 +3763,7 @@ const CALLOUT_FIXTURE: &[u8] = b"%PDF-1.7
 trailer << /Root 1 0 R >>
 %%EOF";
 
-fn callout(h: &Harness<'static, PdfCraftApp>) -> Annotation {
+fn callout(h: &Harness<'static, PDFgearApp>) -> Annotation {
     comments(h).into_iter().find(|a| a.subtype == "FreeText").expect("the callout")
 }
 
@@ -3771,7 +3771,7 @@ fn near_pt(p: [f32; 2], x: f32, y: f32) -> bool {
     (p[0] - x).abs() < 1.5 && (p[1] - y).abs() < 1.5
 }
 
-fn last_edit(h: &Harness<'static, PdfCraftApp>) -> Option<String> {
+fn last_edit(h: &Harness<'static, PDFgearApp>) -> Option<String> {
     h.state().session.get(h.state().views[0].id).unwrap().can_undo().map(str::to_owned)
 }
 
@@ -3917,7 +3917,7 @@ trailer << /Root 1 0 R >>
 /// A Replace Text proposal: a strikeout and a caret grouped by `/IRT` and `/RT /Group`, with the
 /// pop-up `open`. `caret_first` writes the caret as the group's primary, holding the replacement,
 /// with the strikeout grouped under it; otherwise the strikeout is the primary and the
-/// replacement is on the caret grouped under it, as PdfCraft used to write it.
+/// replacement is on the caret grouped under it, as PDFgear used to write it.
 fn replace_text_pdf(caret_first: bool, open: bool) -> Vec<u8> {
     let primary = if caret_first { 4 } else { 5 };
     let strike = format!(
@@ -4198,7 +4198,7 @@ fn a_pop_up_threads_its_replies_and_takes_a_new_one() {
     let window = popup_rect(&h, "Alpha");
     h.get_by_role_and_label(Role::Heading, "Note – Alpha");
     // Each reply's text box, inside the window.
-    let rect = |h: &Harness<'static, PdfCraftApp>, text: &str| {
+    let rect = |h: &Harness<'static, PDFgearApp>, text: &str| {
         let found: Vec<egui::Rect> = h.query_all_by(|n| shows_text(n, text)).map(|n| n.rect()).filter(|r| window.contains_rect(*r)).collect();
         assert_eq!(found.len(), 1, "{text:?} once in the window: {found:?}");
         found[0]
@@ -4219,7 +4219,7 @@ fn a_pop_up_threads_its_replies_and_takes_a_new_one() {
     );
     assert!((third.left() - second.left()).abs() < 1.0, "replies to the note line up: {second:?} {third:?}");
     // The Reply buttons, top to bottom: the note's, then each reply's.
-    let replies = |h: &Harness<'static, PdfCraftApp>| {
+    let replies = |h: &Harness<'static, PDFgearApp>| {
         let mut b: Vec<egui::Rect> =
             h.query_all_by(|n| n.role() == Role::Button && n.label().as_deref() == Some("Reply")).map(|n| n.rect()).collect();
         b.sort_by(|x, y| x.top().total_cmp(&y.top()));
@@ -4343,15 +4343,15 @@ fn a_pop_ups_unsaved_work_follows_its_comment_or_is_dropped() {
         .replace("trailer", "9 0 obj << /Type /Annot /Subtype /Text /Rect [200 20 220 40] /T (Zed) /Contents (Earlier) >> endobj\ntrailer")
         .into_bytes();
     let mut h = harness_with_bytes(pdf, |_| {});
-    let key = |h: &Harness<'static, PdfCraftApp>, text: &str| {
+    let key = |h: &Harness<'static, PDFgearApp>, text: &str| {
         comments(h).into_iter().find(|a| a.contents.as_deref() == Some(text)).map(|a| (a.page, a.index)).expect(text)
     };
-    let tag = |h: &Harness<'static, PdfCraftApp>| {
+    let tag = |h: &Harness<'static, PDFgearApp>| {
         let drafts = &h.state().views[0].session.comments.popup_drafts;
         if drafts.len() == 1 { drafts.keys().next().copied() } else { None }
     };
-    let shows = |h: &Harness<'static, PdfCraftApp>, text: &str| h.query_all_by(|n| shows_text(n, text)).next().is_some();
-    let type_into_the_note = |h: &mut Harness<'static, PdfCraftApp>, current: &str, typed: &str| {
+    let shows = |h: &Harness<'static, PDFgearApp>, text: &str| h.query_all_by(|n| shows_text(n, text)).next().is_some();
+    let type_into_the_note = |h: &mut Harness<'static, PDFgearApp>, current: &str, typed: &str| {
         let box_at = h.query_all_by(|n| shows_text(n, current)).next().expect("the pop-up's box").rect().right_center() - egui::vec2(4.0, 0.0);
         click(h, box_at);
         h.event(egui::Event::Text(typed.into()));
@@ -4441,7 +4441,7 @@ fn freehand_highlighter_draws_translucent_yellow_ink() {
 
 /// The rail drawer's search field: a `TextField::search`, which reports a text input named for the
 /// search (the framework has no separate search role).
-fn drawer_search<'a>(h: &'a Harness<'static, PdfCraftApp>) -> Option<egui_kittest::Node<'a>> {
+fn drawer_search<'a>(h: &'a Harness<'static, PDFgearApp>) -> Option<egui_kittest::Node<'a>> {
     h.query_all_by(|n| n.role() == Role::TextInput && n.label().is_some_and(|l| l.to_lowercase().contains("search"))).next()
 }
 
@@ -4454,7 +4454,7 @@ fn hotbar_picker_adds_and_runs_freehand_highlight() {
     h.run_steps(2);
     drawer_search(&h).expect("the drawer's search field").type_text("freehand");
     h.run_steps(3);
-    let drag_to_rail = |h: &mut Harness<'static, PdfCraftApp>, label: &str| {
+    let drag_to_rail = |h: &mut Harness<'static, PDFgearApp>, label: &str| {
         let from = h.get_by_role_and_label(Role::ListItem, label).rect().center();
         let opener = h.get_by_label("Edit toolbar").rect().center();
         // A new slot is created by dropping on the leading third of an existing slot.
@@ -4532,7 +4532,7 @@ fn edit_composer_preserves_only_typewriter_whitespace(kind: u8) {
     if kind == 2 {
         // A double-click on a sticky note opens its pop-up window, as in Acrobat; its edit
         // composer is the page menu's "Edit text…".
-        let popup_open = |h: &Harness<'static, PdfCraftApp>| {
+        let popup_open = |h: &Harness<'static, PDFgearApp>| {
             let s = h.state();
             let doc = s.session.get(s.views[0].id).unwrap();
             doc.info.annotations.iter().find(|a| a.page == 1 && a.index == 0).unwrap().popup.is_some_and(|p| p.open)
@@ -4701,7 +4701,7 @@ fn copied_comments_take_the_click_from_the_tool_that_is_on() {
     h.run_steps(2);
     h.state_mut().views[0].session.comments.select_only((0, 0));
     assert!(h.execute("comment.copy"));
-    let count = |h: &Harness<'static, PdfCraftApp>| h.state().session.get(id).unwrap().info.annotations.len();
+    let count = |h: &Harness<'static, PDFgearApp>| h.state().session.get(id).unwrap().info.annotations.len();
     for (tool, at) in [(QuickTool::Fill(FillTool::Text), (150.0, 100.0)), (QuickTool::Stamp(pdfcraft_engine::StampKind::Approved), (200.0, 160.0))] {
         h.state_mut().quick_tool = tool;
         h.run_steps(2);
@@ -4724,7 +4724,7 @@ fn copied_comments_take_the_click_from_the_tool_that_is_on() {
 }
 
 /// Two boxes on page 1 of the active document, and a reply to the first.
-fn add_two_boxes_and_a_reply(h: &mut Harness<'static, PdfCraftApp>) {
+fn add_two_boxes_and_a_reply(h: &mut Harness<'static, PDFgearApp>) {
     for rect in [[20.0, 20.0, 60.0, 60.0], [100.0, 20.0, 140.0, 60.0]] {
         let shape = pdfcraft_engine::Shape::Rectangle { rect };
         let style = pdfcraft_engine::Style::default_for(&shape);
@@ -4773,7 +4773,7 @@ fn copied_comments_paste_into_another_document() {
     h.state_mut().active = Some(1);
     h.run_steps(2);
     assert!(h.execute("comment.paste"));
-    let count = |h: &Harness<'static, PdfCraftApp>| h.state().session.get(target).unwrap().info.annotations.len();
+    let count = |h: &Harness<'static, PDFgearApp>| h.state().session.get(target).unwrap().info.annotations.len();
     assert_eq!(count(&h), 0, "nothing placed yet");
     assert_eq!(h.state().views[1].session.comments.paste.as_ref().map(|p| p.count), Some(2));
     assert!(h.state().views[1].session.comments.tool.in_flight().is_none(), "the bundle is no move or resize");
@@ -4838,7 +4838,7 @@ fn connected_lines_are_completed_from_the_context_menu() {
         click_pt(&mut h, p);
     }
     assert_eq!(comments(&h).len(), 0, "still drawing");
-    let right_click = |h: &mut Harness<'static, PdfCraftApp>, p: (f32, f32)| {
+    let right_click = |h: &mut Harness<'static, PDFgearApp>, p: (f32, f32)| {
         let p = at(h, p.0, p.1);
         h.hover_at(p);
         h.run_steps(1);
@@ -4877,7 +4877,7 @@ fn connected_lines_are_completed_from_the_context_menu() {
     h.set_option("zoom", "50").unwrap();
     crate::support::settle(&mut h);
     assert!(h.state().views[0].page_screen_rect(0).is_some(), "page 1 is on screen too");
-    let at2 = |h: &Harness<'static, PdfCraftApp>, x: f32, y: f32| {
+    let at2 = |h: &Harness<'static, PDFgearApp>, x: f32, y: f32| {
         let r = h.state().views[0].page_screen_rect(1).expect("page 2 on screen");
         pos2(r.left() + x / 300.0 * r.width(), r.top() + (200.0 - y) / 200.0 * r.height())
     };
@@ -4943,7 +4943,7 @@ fn properties_change_every_selected_comment_where_it_applies() {
     set_prop(&mut h, PROP_COLOUR, FieldValue::Color([0.0, 0.0, 1.0]));
     set_prop(&mut h, "width", FieldValue::Number(4.0));
     accept_props(&mut h);
-    let props = |h: &Harness<'static, PdfCraftApp>, index: usize| {
+    let props = |h: &Harness<'static, PDFgearApp>, index: usize| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().comment_props(0, index).unwrap()
     };
@@ -4994,7 +4994,7 @@ fn part_opacity_changes_every_selected_comment_that_shows_the_part() {
                 .apply_edit(&ctx_h, Edit::AddAnnotation(NewAnnotation { page: 0, shape, style, contents: "x".into(), author: "Tester".into() }))
         );
     }
-    let props = |h: &Harness<'static, PdfCraftApp>, index: usize| {
+    let props = |h: &Harness<'static, PDFgearApp>, index: usize| {
         let s = h.state();
         s.session.get(s.views[0].id).unwrap().comment_props(0, index).unwrap()
     };
@@ -5044,7 +5044,7 @@ fn escape_with_a_fill_tool_deselects_every_comment_then_drops_the_tool() {
 }
 
 /// A square drawn and selected with the Select tool.
-fn selected_square() -> Harness<'static, PdfCraftApp> {
+fn selected_square() -> Harness<'static, PDFgearApp> {
     let mut h = harness(|app| app.set_option(&egui::Context::default(), "quick", "square").unwrap());
     drag_pt(&mut h, (40.0, 100.0), (140.0, 40.0));
     h.set_option("quick", "select").unwrap();
@@ -5099,7 +5099,7 @@ fn edit_delete_removes_the_selected_comment_with_or_without_a_popup() {
 /// only counted selected text, pictures and objects. Edit ▸ Paste asks the platform for the clipboard.
 #[test]
 fn edit_copy_and_paste_take_a_selected_comment() {
-    let copy_disabled = |h: &mut Harness<'static, PdfCraftApp>| {
+    let copy_disabled = |h: &mut Harness<'static, PDFgearApp>| {
         crate::support::open_menu(h, "Edit");
         let disabled = crate::support::menu_row(h, "Copy").accesskit_node().is_disabled();
         h.key_press(egui::Key::Escape);
@@ -5179,7 +5179,7 @@ fn edit_delete_from_a_native_menu_under_the_full_screen_prompt_leaves_the_commen
         let ctx_h = h.ctx.clone();
         h.state_mut().open_bytes(&ctx_h, "deck.pdf", None, deck).expect("the deck opens");
         h.run_steps(3);
-        let prompt = |h: &Harness<'static, PdfCraftApp>| h.query_by_role_and_label(Role::Dialog, "Open in Full Screen mode?").is_some();
+        let prompt = |h: &Harness<'static, PDFgearApp>| h.query_by_role_and_label(Role::Dialog, "Open in Full Screen mode?").is_some();
         assert!(prompt(&h), "the full-screen prompt is open");
         support::fire_menu(&mut h, craft::menu::CommandRef::with_params("window.document", serde_json::json!({ "index": 0 })));
         h.run_steps(3);
@@ -5205,7 +5205,7 @@ fn edit_delete_from_a_native_menu_under_the_full_screen_prompt_leaves_the_commen
 fn properties_dialog_makes_the_text_box_font_size_default() {
     let blue = [0.0, 0.47, 0.84];
     let mut h = harness(|_| {});
-    let font_size_of_last = |h: &Harness<'static, PdfCraftApp>| {
+    let font_size_of_last = |h: &Harness<'static, PDFgearApp>| {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
         let last = doc.info.annotations.len() - 1;

@@ -165,7 +165,7 @@ fn first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category() 
     h.run_steps(4);
     let mut png = Vec::new();
     image::RgbImage::from_pixel(8, 8, image::Rgb([20, 120, 220])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-    let create = |h: &mut Harness<'static, pdfcraft_ui_egui::PdfCraftApp>, category: Option<&str>| {
+    let create = |h: &mut Harness<'static, pdfcraft_ui_egui::PDFgearApp>, category: Option<&str>| {
         let ctx = h.ctx.clone();
         h.state_mut().start_custom_stamp(&ctx, "sample.png".into(), png.clone());
         h.run_steps(2);

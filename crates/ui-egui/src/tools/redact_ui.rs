@@ -5,7 +5,7 @@
 
 use pdfcraft_engine::{Edit, NewAnnotation, REDACTION_CODE_SETS, RedactPattern, RedactionCodeSet, Rgb, Shape, Style, rect_quad};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 pub(crate) mod dialogs;
 pub(crate) mod tool;
@@ -205,7 +205,7 @@ impl Default for SearchDraft {
 /// The largest word list file Import list accepts.
 pub(crate) const MAX_WORD_LIST_BYTES: usize = 1 << 20;
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Mark every match of the search draft on every page; returns how many were marked.
     pub fn redact_search(&mut self, ctx: &egui::Context) -> usize {
         let Some((_, id)) = self.active_ids() else { return 0 };
@@ -275,7 +275,7 @@ pub struct HiddenDraft {
     pub found: Vec<(pdfcraft_engine::Hidden, usize, bool)>,
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     pub fn open_remove_hidden(&mut self) {
         let Some((_, id)) = self.active_ids() else { return };
         let Some(doc) = self.session.get(id) else { return };
@@ -285,7 +285,7 @@ impl PdfCraftApp {
 
 /// The Apply redactions prompt was confirmed: apply every mark, count the step for the
 /// `_Redacted` save rules, and say what the removed text left behind.
-pub(crate) fn finish_apply(ctx: &egui::Context, app: &mut PdfCraftApp) {
+pub(crate) fn finish_apply(ctx: &egui::Context, app: &mut PDFgearApp) {
     let marks = app.active_ids().and_then(|(_, id)| app.session.get(id)).map_or(0, |d| d.redaction_marks());
     if !app.apply_edit(ctx, Edit::ApplyRedactions { pages: None }) {
         return;
@@ -318,7 +318,7 @@ pub(crate) fn finish_apply(ctx: &egui::Context, app: &mut PdfCraftApp) {
 }
 
 /// The Sanitize prompt was confirmed: remove every kind of hidden information.
-pub(crate) fn finish_sanitize(ctx: &egui::Context, app: &mut PdfCraftApp) {
+pub(crate) fn finish_sanitize(ctx: &egui::Context, app: &mut PDFgearApp) {
     if app.apply_edit(ctx, Edit::Sanitize) {
         if let Some((_, id)) = app.active_ids() {
             app.renew_recovery(id);

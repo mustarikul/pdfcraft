@@ -1,9 +1,9 @@
 use super::{
-    DocView, Mode, PdfCraftApp, PropsTab, QuickTool, RightPanel, canvas, combine_ui, comments, dialogs, export_ui, fill_sign, i18n, measure_ui,
+    DocView, Mode, PDFgearApp, PropsTab, QuickTool, RightPanel, canvas, combine_ui, comments, dialogs, export_ui, fill_sign, i18n, measure_ui,
     prepare, scroll_speed, ui_scale,
 };
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Enable the UI control channel (opt-in; see [`control`]): `channel` receives the requests,
     /// and `listening` is the loopback server that feeds it (`None` when something else feeds it).
     #[cfg(not(target_arch = "wasm32"))]
@@ -56,7 +56,7 @@ impl PdfCraftApp {
                 self.update_check_at_start = value.parse::<bool>().map_err(|_| "update_check_at_start must be true or false")?;
             }
             ("scroll_speed", _) => {
-                self.scroll_speed = scroll_speed::ScrollSpeed::parse(value).ok_or("scroll_speed must be slow, normal, or fast")?;
+                self.scroll_speed = scroll_speed::ScrollSpeed::parse(value).ok_or("scroll_speed must be slow, normal, fast, or 10 to 200")?;
             }
             ("invert_middle_drag", _) => {
                 self.invert_middle_drag = value.parse::<bool>().map_err(|_| "invert_middle_drag must be true or false")?;
@@ -475,7 +475,7 @@ impl PdfCraftApp {
 
     /// `ui.set dialog <name>`: opens the dialog through the same opener its command uses. `none`
     /// cancels every host dialog and both inline windows; an unknown name opens About.
-    // PLAN: assumed `cancel_dialogs(&mut self)` (pdf-hub-w2) and `prepare::dialog::open(&mut PdfCraftApp, &str, usize, FieldTab)` (L-105).
+    // PLAN: assumed `cancel_dialogs(&mut self)` (pdf-hub-w2) and `prepare::dialog::open(&mut PDFgearApp, &str, usize, FieldTab)` (L-105).
     fn open_dialog_named(&mut self, ctx: &egui::Context, value: &str) -> Result<(), String> {
         use pdfcraft_engine::MarkKind;
         let (value, field) = match value.split_once(':') {

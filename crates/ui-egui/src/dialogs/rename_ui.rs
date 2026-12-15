@@ -13,7 +13,7 @@ use craft::ui::display::{Shade, Text};
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
 use pdfcraft_engine::DocId;
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::editing::SaveTarget;
 
 /// The dialog's key.
@@ -101,7 +101,7 @@ impl RenameFacts {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens Rename again with the name that was typed, once a save that was to precede the
     /// rename has come to nothing. Called every frame; waits while another dialog is open.
     pub(crate) fn reopen_returned_rename(&mut self, ctx: &egui::Context) {
@@ -206,7 +206,7 @@ impl PdfCraftApp {
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::KEY;
-    use crate::PdfCraftApp;
+    use crate::PDFgearApp;
     use craft::ui::dialog::dialog_id;
     use craft::ui::patterns::form_dialogs::HostedParamDialog;
     use egui::accesskit::Role;
@@ -218,14 +218,14 @@ mod tests {
     const PDF: &[u8] = include_bytes!("../../tests/data/form.pdf");
 
     /// An English app with one document named `name`, opened from `file` on disk (with no file when `None`).
-    fn harness(file: Option<&std::path::Path>, name: &'static str) -> Harness<'static, PdfCraftApp> {
+    fn harness(file: Option<&std::path::Path>, name: &'static str) -> Harness<'static, PDFgearApp> {
         let path = file.map(|f| {
             std::fs::write(f, PDF).unwrap();
             f.to_string_lossy().into_owned()
         });
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
-            PdfCraftApp::install_runtime(&cc.egui_ctx);
-            let mut app = PdfCraftApp::for_unit_tests();
+            PDFgearApp::install_runtime(&cc.egui_ctx);
+            let mut app = PDFgearApp::for_unit_tests();
             app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app.open_bytes(&cc.egui_ctx, name, path.clone(), PDF.to_vec()).unwrap();
             app
@@ -235,7 +235,7 @@ mod tests {
     }
 
     /// Rename… from the menu of the tab whose name starts with `tab` (an edited tab says so after its name).
-    fn open_rename(h: &mut Harness<'static, PdfCraftApp>, tab: &str) {
+    fn open_rename(h: &mut Harness<'static, PDFgearApp>, tab: &str) {
         h.get_by(|n| n.role() == Role::Tab && n.label().is_some_and(|l| l.starts_with(tab))).click_secondary();
         h.run_steps(2);
         h.get_by_label("Rename…").click();
@@ -243,14 +243,14 @@ mod tests {
     }
 
     /// Types `name` into the dialog's field, as automation sets it.
-    fn type_name(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+    fn type_name(h: &mut Harness<'static, PDFgearApp>, name: &str) {
         let ctx = h.ctx.clone();
         h.state_mut().dialogs.set_json_field(&ctx, dialog_id(KEY), "name", serde_json::json!(name)).unwrap();
         h.run_steps(3);
     }
 
     /// The name in the open Rename dialog's field; `None` while it is closed.
-    fn shown_name(h: &Harness<'static, PdfCraftApp>) -> Option<String> {
+    fn shown_name(h: &Harness<'static, PDFgearApp>) -> Option<String> {
         h.state().dialogs.get_by_id::<HostedParamDialog>(dialog_id(KEY)).map(|d| d.fields().text("name").unwrap_or_default().to_owned())
     }
 

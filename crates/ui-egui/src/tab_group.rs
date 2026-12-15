@@ -9,7 +9,7 @@ use craft::ui::layout_components::Stack;
 use craft::ui::text::TextField;
 use egui::{Color32, CornerRadius, Rect, Stroke, pos2, vec2};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 /// Unique identifier for a tab group.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -85,7 +85,7 @@ impl TabGroup {
     }
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Create a new tab group and return its identifier.
     pub fn create_tab_group(&mut self, title: String, color: TabGroupColor) -> TabGroupId {
         let id = TabGroupId(self.next_group_id);
@@ -372,7 +372,7 @@ pub fn paint_group_pill(ui: &egui::Ui, group: &TabGroup, rect: Rect, hovered: bo
 }
 
 /// Render the Group Edit Popover (name input, color swatches, new tab in group, ungroup, close group).
-pub fn group_editor_popup(app: &mut PdfCraftApp, ui: &mut egui::Ui, place: crate::panes::Place, group_id: TabGroupId, close_popup: &mut bool) {
+pub fn group_editor_popup(app: &mut PDFgearApp, ui: &mut egui::Ui, place: crate::panes::Place, group_id: TabGroupId, close_popup: &mut bool) {
     let Some(group) = app.group(group_id).cloned() else {
         *close_popup = true;
         return;
@@ -435,7 +435,7 @@ mod tests {
 
     #[test]
     fn create_and_manage_tab_groups() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "doc1.pdf", None, FIXTURE.to_vec()).unwrap();
         app.open_bytes(&ctx, "doc2.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -473,7 +473,7 @@ mod tests {
 
     #[test]
     fn pin_and_unpin_tabs() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "doc1.pdf", None, FIXTURE.to_vec()).unwrap();
         app.open_bytes(&ctx, "doc2.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -489,7 +489,7 @@ mod tests {
 
     #[test]
     fn duplicate_and_close_tab_actions() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "doc1.pdf", None, FIXTURE.to_vec()).unwrap();
         app.open_bytes(&ctx, "doc2.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -506,7 +506,7 @@ mod tests {
 
     #[test]
     fn close_other_tabs_action() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "doc1.pdf", None, FIXTURE.to_vec()).unwrap();
         app.open_bytes(&ctx, "doc2.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -519,7 +519,7 @@ mod tests {
 
     #[test]
     fn close_tab_group_action() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "doc1.pdf", None, FIXTURE.to_vec()).unwrap();
         app.open_bytes(&ctx, "doc2.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -537,7 +537,7 @@ mod tests {
 
     #[test]
     fn add_pinned_tab_to_empty_group_moves_past_pinned_tabs() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "doc1.pdf", None, FIXTURE.to_vec()).unwrap();
         app.open_bytes(&ctx, "doc2.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -563,7 +563,7 @@ mod tests {
 
     #[test]
     fn dragging_a_member_to_the_edge_of_another_group_ungroups_it() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         for name in ["a1.pdf", "a2.pdf", "b1.pdf", "b2.pdf"] {
             app.open_bytes(&ctx, name, None, FIXTURE.to_vec()).unwrap();
@@ -589,7 +589,7 @@ mod tests {
 
     #[test]
     fn moving_last_member_to_another_group_cleans_up_previous_group() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "doc1.pdf", None, FIXTURE.to_vec()).unwrap();
         app.open_bytes(&ctx, "doc2.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -610,7 +610,7 @@ mod tests {
 
     #[test]
     fn multi_dirty_bulk_close_with_close_guard() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
         app.open_bytes(&ctx, "doc1.pdf", None, bytes.to_vec()).unwrap();
@@ -633,7 +633,7 @@ mod tests {
 
     #[test]
     fn close_other_and_to_right_respect_pane_strip_order_and_keep_pinned() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "pinned.pdf", Some("/tmp/pinned.pdf".into()), FIXTURE.to_vec()).unwrap();
         app.open_bytes(&ctx, "main_a.pdf", Some("/tmp/main_a.pdf".into()), FIXTURE.to_vec()).unwrap();
@@ -673,7 +673,7 @@ mod tests {
 
         let jobs = Arc::new(craft::host::ManualJobs::new());
         let host = craft::host::Host::builder(crate::APP_INFO).jobs(jobs.clone()).build();
-        let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+        let mut app = PDFgearApp::for_unit_tests_on(Arc::new(host));
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "first.pdf", None, FIXTURE.to_vec()).unwrap();
         let gid = app.create_tab_group("Bundle".into(), TabGroupColor::Purple);
@@ -702,7 +702,7 @@ mod tests {
 
         let jobs = Arc::new(craft::host::ManualJobs::new());
         let host = craft::host::Host::builder(crate::APP_INFO).jobs(jobs.clone()).build();
-        let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+        let mut app = PDFgearApp::for_unit_tests_on(Arc::new(host));
         let ctx = egui::Context::default();
         app.open_bytes(&ctx, "main.pdf", None, FIXTURE.to_vec()).unwrap();
         app.open_bytes(&ctx, "grouped.pdf", None, FIXTURE.to_vec()).unwrap();

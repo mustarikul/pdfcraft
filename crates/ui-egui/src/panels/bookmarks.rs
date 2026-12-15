@@ -1,5 +1,5 @@
 use super::right::PanelResult;
-use super::{Nav, PdfCraftApp};
+use super::{Nav, PDFgearApp};
 use craft::behavior::IconId;
 use craft::behavior::{DisplayOrder, GesturePhase, ItemSource, Mixed, Selection};
 use craft::keymap::CommandRef;
@@ -62,7 +62,7 @@ pub(crate) fn start_rename(ctx: &egui::Context, doc: pdfcraft_engine::DocId, pat
 }
 
 /// The Bookmark options menu rows.
-pub(super) fn options_menu(_app: &PdfCraftApp) -> Vec<PanelRow> {
+pub(super) fn options_menu(_app: &PDFgearApp) -> Vec<PanelRow> {
     [
         "bookmark.from_structure",
         "bookmark.from_text_styles",
@@ -77,7 +77,7 @@ pub(super) fn options_menu(_app: &PdfCraftApp) -> Vec<PanelRow> {
 }
 
 /// The header's New bookmark button, shown while the document may be edited.
-pub(super) fn header(app: &PdfCraftApp, ui: &mut egui::Ui) {
+pub(super) fn header(app: &PDFgearApp, ui: &mut egui::Ui) {
     let editable = app.active_ids().and_then(|(_, id)| app.session.get(id)).is_some_and(|d| d.allows_assembly() && d.read_only_reason.is_none());
     if editable {
         IconButton::command(IconSpec::svg(IconId::new("bookmark-plus")), CommandRef::new("bookmark.add")).show(ui);
@@ -212,7 +212,7 @@ impl ItemSource<Vec<usize>> for Rows<'_> {}
 
 /// The Bookmarks panel body: the search field, then the outline as a tree. Navigation goes in `nav`, the actions in
 /// `bookmark`.
-pub(super) fn body(app: &mut PdfCraftApp, ui: &mut egui::Ui) -> PanelResult {
+pub(super) fn body(app: &mut PDFgearApp, ui: &mut egui::Ui) -> PanelResult {
     let mut result = PanelResult::default();
     let Some((index, id)) = app.active_ids() else { return result };
     let Some(doc) = app.session.get(id) else { return result };

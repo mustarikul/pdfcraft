@@ -10,12 +10,12 @@ use craft::update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
 #[cfg(not(target_arch = "wasm32"))]
 use craft::update::updater::{Action, Status};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
-/// Where every PdfCraft release is listed.
-pub const RELEASES_PAGE: &str = "https://github.com/storytold/pdfcraft/releases";
+/// Where every PDFgear release is listed.
+pub const RELEASES_PAGE: &str = "https://github.com/mustarikul/pdfcraft/releases";
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Whether the app asks for a newer release on its first frame (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
@@ -25,9 +25,6 @@ impl PdfCraftApp {
     /// Help ▸ Check for updates: ask for the latest release. The result dialog opens while the
     /// updater's status is not idle ([`Self::update_logic`]).
     pub fn check_for_updates(&mut self) {
-        #[cfg(not(target_arch = "wasm32"))]
-        self.updater.check_now();
-        #[cfg(target_arch = "wasm32")]
         self.open_url(RELEASES_PAGE);
     }
 
@@ -37,7 +34,7 @@ impl PdfCraftApp {
     pub(crate) fn update_logic(&mut self, ctx: &egui::Context) {
         self.updater.tick(ctx);
         // Settled on the first frame: a preference turned on later waits for the next start.
-        if std::mem::take(&mut self.startup_check) && self.update_check_at_start {
+        if std::mem::take(&mut self.startup_check) && self.update_check_at_start && cfg!(any()) {
             self.updater.check_at_start();
         }
         // Answer any closed check-result dialog before `show_update_check`, so dismissing or

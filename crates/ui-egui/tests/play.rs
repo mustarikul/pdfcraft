@@ -23,7 +23,7 @@ use egui::accesskit::Role;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
@@ -158,7 +158,7 @@ fn play_desk(session: &Session, desk: &Desk) -> Result<(), String> {
 }
 
 impl Step {
-    fn run(&self, h: &mut Harness<'static, PdfCraftApp>, session: &Session) -> Result<(), String> {
+    fn run(&self, h: &mut Harness<'static, PDFgearApp>, session: &Session) -> Result<(), String> {
         match self {
             Step::Command { id } => {
                 if !h.execute(id) {
@@ -227,13 +227,13 @@ impl Step {
 }
 
 /// The text of the open paragraph editor: the focused multiline input's line runs, in order.
-fn open_editor_text(h: &Harness<'static, PdfCraftApp>) -> Option<String> {
+fn open_editor_text(h: &Harness<'static, PDFgearApp>) -> Option<String> {
     let editor = h.query_by(|n| n.role() == Role::MultilineTextInput && n.is_focused())?;
     // Text runs describe the laid-out pieces; the editor's value preserves line breaks.
     editor.value()
 }
 
-fn type_into_paragraph(h: &mut Harness<'static, PdfCraftApp>, text: &str) -> Result<(), String> {
+fn type_into_paragraph(h: &mut Harness<'static, PDFgearApp>, text: &str) -> Result<(), String> {
     if open_editor_text(h).is_none() {
         return Err("no paragraph is open for typing".into());
     }
@@ -245,7 +245,7 @@ fn type_into_paragraph(h: &mut Harness<'static, PdfCraftApp>, text: &str) -> Res
     Ok(())
 }
 
-fn drag_edge(h: &mut Harness<'static, PdfCraftApp>, session: &Session, contains: &str, dx: f32, dy: f32) -> Result<(), String> {
+fn drag_edge(h: &mut Harness<'static, PDFgearApp>, session: &Session, contains: &str, dx: f32, dy: f32) -> Result<(), String> {
     let edge = {
         let s = h.state();
         let Some(view) = s.views.first() else { return Err("no document is open".into()) };
@@ -273,7 +273,7 @@ fn drag_edge(h: &mut Harness<'static, PdfCraftApp>, session: &Session, contains:
     Ok(())
 }
 
-fn click_page(h: &mut Harness<'static, PdfCraftApp>, session: &Session, x: f32, y: f32) -> Result<(), String> {
+fn click_page(h: &mut Harness<'static, PDFgearApp>, session: &Session, x: f32, y: f32) -> Result<(), String> {
     let page = h.state().views.first().and_then(|v| v.page_screen_rect(0)).ok_or("the page is not on screen")?;
     let [pw, ph] = session.page;
     let at = egui::pos2(page.left() + x / pw * page.width(), page.top() + (ph - y) / ph * page.height());
@@ -304,22 +304,22 @@ fn modifiers_of(names: &[String]) -> Result<Modifiers, String> {
     Ok(m)
 }
 
-fn paragraphs(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+fn paragraphs(h: &Harness<'static, PDFgearApp>) -> Vec<String> {
     paragraphs_full(h).into_iter().map(|b| b.text).collect()
 }
 
-fn paragraphs_full(h: &Harness<'static, PdfCraftApp>) -> Vec<pdfcraft_engine::TextBlock> {
+fn paragraphs_full(h: &Harness<'static, PDFgearApp>) -> Vec<pdfcraft_engine::TextBlock> {
     let s = h.state();
     let Some(view) = s.views.first() else { return Vec::new() };
     s.session.get(view.id).map(|d| d.text_blocks(0)).unwrap_or_default()
 }
 
-fn save_shot(h: &mut Harness<'static, PdfCraftApp>, name: &str) -> String {
+fn save_shot(h: &mut Harness<'static, PDFgearApp>, name: &str) -> String {
     let safe: String = name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
     save_named(h, &safe)
 }
 
-fn save_named(h: &mut Harness<'static, PdfCraftApp>, name: &str) -> String {
+fn save_named(h: &mut Harness<'static, PDFgearApp>, name: &str) -> String {
     for _ in 0..20 {
         h.run_steps(2);
         if !h.state().render_pending() {
@@ -335,7 +335,7 @@ fn save_named(h: &mut Harness<'static, PdfCraftApp>, name: &str) -> String {
     path.display().to_string()
 }
 
-fn open_letter(name: &str, content: &str, desk: &Desk) -> Harness<'static, PdfCraftApp> {
+fn open_letter(name: &str, content: &str, desk: &Desk) -> Harness<'static, PDFgearApp> {
     let bytes = letter_pdf(content);
     let title = name.to_string();
     let mut h = Harness::builder().with_size(egui::vec2(desk.width, desk.height)).build_eframe(move |cc| {
@@ -376,12 +376,12 @@ fn letter_pdf(content: &str) -> Vec<u8> {
 
 /// An app on the default host with test services: no wake-ups, no autosave folder, the GitHub update
 /// source, a fresh intake and an inline watch (as `tests/it/control.rs`' `new_app`).
-fn new_app() -> pdfcraft_ui_egui::PdfCraftApp {
+fn new_app() -> pdfcraft_ui_egui::PDFgearApp {
     use craft::host::{AppInfo, Host, Wake};
     use craft::platform::clipboard::{Clipboard, SystemClipboard};
     use craft::platform::open::FileIntake;
     use craft::platform::watch::FileWatch;
-    let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "test" }).build();
+    let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "test" }).build();
     let services = pdfcraft_ui_egui::AppServices::new(
         Wake::none(),
         Clipboard::new(SystemClipboard::new()),
@@ -390,7 +390,7 @@ fn new_app() -> pdfcraft_ui_egui::PdfCraftApp {
         FileIntake::new(Wake::none()).0,
         FileWatch::new(Wake::none()).inline(),
     );
-    pdfcraft_ui_egui::PdfCraftApp::with_host(std::sync::Arc::new(host), services)
+    pdfcraft_ui_egui::PDFgearApp::with_host(std::sync::Arc::new(host), services)
 }
 
 /// The app's command and option entry points with the harness's own context (L-208).
@@ -399,7 +399,7 @@ trait AppHarness {
     fn set_option(&mut self, key: &str, value: &str) -> Result<(), String>;
 }
 
-impl AppHarness for egui_kittest::Harness<'_, pdfcraft_ui_egui::PdfCraftApp> {
+impl AppHarness for egui_kittest::Harness<'_, pdfcraft_ui_egui::PDFgearApp> {
     fn execute(&mut self, id: &str) -> bool {
         let ctx = self.ctx.clone();
         self.state_mut().execute(&ctx, id)

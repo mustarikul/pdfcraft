@@ -5,7 +5,7 @@ use crate::support::AppHarness as _;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_engine::Session;
-use pdfcraft_ui_egui::{PdfCraftApp, RightPanel};
+use pdfcraft_ui_egui::{PDFgearApp, RightPanel};
 
 #[test]
 fn compare_two_versions() {
@@ -64,7 +64,7 @@ fn compare_two_versions() {
 }
 
 /// Two versions compared side by side (old `v1.pdf` left, new `v2.pdf` right).
-fn side_by_side() -> Harness<'static, PdfCraftApp> {
+fn side_by_side() -> Harness<'static, PDFgearApp> {
     let s = Session::new();
     let v1 = s.create_from_text("t", "Delivery within five days. Returns accepted.").unwrap().to_vec();
     let v2 = s.create_from_text("t", "Delivery within three days. Returns accepted for a week.").unwrap().to_vec();
@@ -143,7 +143,7 @@ fn compare_filters_hide_text_or_visual_changes() {
     let old_i = h.state().views.iter().position(|v| v.id == h.state().compare.as_ref().unwrap().old).unwrap();
     // Visual differences are shaded orange (compare_ui::VISUAL), text changes in their kind's colour.
     let visual = egui::Color32::from_rgb(0xF0, 0x8C, 0x1A);
-    let kinds = |h: &Harness<'_, PdfCraftApp>, i: usize| {
+    let kinds = |h: &Harness<'_, PDFgearApp>, i: usize| {
         let marks = &h.state().views[i].session.compare_marks;
         (marks.iter().filter(|m| m.2 != visual).count(), marks.iter().filter(|m| m.2 == visual).count())
     };

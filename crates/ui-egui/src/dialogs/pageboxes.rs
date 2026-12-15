@@ -16,7 +16,7 @@ use craft::ui::runtime::env::UnitKind;
 use egui::{CornerRadius, Rect, Stroke, pos2, vec2};
 use pdfcraft_engine::{BoxSpec, Edit, PageBox};
 
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::units::Unit;
 
 /// The dialog's key.
@@ -197,7 +197,7 @@ fn params(count: usize, current: usize, media: Option<[f64; 4]>, page_unit: f64)
     rows
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Opens Set Page Boxes over the active document; `current_only` starts on the current page alone.
     pub(crate) fn open_page_boxes(&mut self, ctx: &egui::Context, current_only: bool) {
         let Some((i, id)) = self.active_ids() else { return };

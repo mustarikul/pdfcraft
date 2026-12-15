@@ -3,7 +3,7 @@
 use craft::print::ui::HostedPrint;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 
 /// Two pages; page 1 has a text field "name" (filled), a Reset button, a Next page button and a
 /// Print button (a JavaScript one-liner).
@@ -34,7 +34,7 @@ fn fixture() -> Vec<u8> {
     out
 }
 
-fn click_field(h: &mut Harness<'static, PdfCraftApp>, name: &str) {
+fn click_field(h: &mut Harness<'static, PDFgearApp>, name: &str) {
     let p = {
         let s = h.state();
         let doc = s.session.get(s.views[0].id).unwrap();
@@ -78,7 +78,7 @@ fn buttons_reset_navigate_and_print() {
     let ctx = h.ctx.clone();
     h.state_mut().dialogs.cancel::<HostedPrint>(&ctx);
     h.run_steps(2);
-    // A document's Save named action never writes the file unasked (PdfCraft's XFA buttons
+    // A document's Save named action never writes the file unasked (PDFgear's XFA buttons
     // use SaveAs, which opens the Save As dialog, as a script's `execMenuItem` does): the
     // reset above made the document dirty, and the click leaves it so.
     let before = std::fs::read(&path).unwrap();
@@ -118,7 +118,7 @@ fn show_hide_fixture() -> Vec<u8> {
 }
 
 /// Whether the "name" widget (object 4) has the Hidden annotation flag in the saved document.
-fn name_hidden(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn name_hidden(h: &Harness<'static, PDFgearApp>) -> bool {
     let s = h.state();
     let bytes = s.session.save_bytes(s.views[0].id).unwrap();
     let doc = pdfcraft_cos::Document::open(bytes).unwrap();

@@ -1,8 +1,8 @@
 //! Decorative page shadows are app preferences, never PDF edits.
 
 use egui_kittest::{Harness, kittest::Queryable};
-use pdfcraft_ui_egui::PdfCraftApp;
-use pdfcraft_ui_egui::settings::{PdfCraftSettings, import_json};
+use pdfcraft_ui_egui::PDFgearApp;
+use pdfcraft_ui_egui::settings::{PDFgearSettings, import_json};
 
 /// Whether some pixel of the viewport outside every page rectangle differs between the two frames:
 /// the shadow band round the pages.
@@ -145,7 +145,7 @@ fn rendered_page_content_is_identical_with_and_without_decoration() {
     }
 }
 
-fn harness(theme: &str) -> Harness<'static, PdfCraftApp> {
+fn harness(theme: &str) -> Harness<'static, PDFgearApp> {
     let theme = theme.to_string();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         install_runtime(&cc.egui_ctx);
@@ -197,10 +197,10 @@ fn pdf() -> Vec<u8> {
 #[test]
 fn page_shadow_preference_round_trips_and_ignores_invalid_settings() {
     let mut app = new_app();
-    let enabled = |app: &PdfCraftApp| app.settings_snapshot().behavior.show_page_edge_shadows;
-    let restore_json = |app: &mut PdfCraftApp, json: &str| app.apply_settings(&import_json(json).0);
+    let enabled = |app: &PDFgearApp| app.settings_snapshot().behavior.show_page_edge_shadows;
+    let restore_json = |app: &mut PDFgearApp, json: &str| app.apply_settings(&import_json(json).0);
     assert_eq!(enabled(&app), Some(true));
-    app.apply_settings(&PdfCraftSettings::default());
+    app.apply_settings(&PDFgearSettings::default());
     assert_eq!(enabled(&app), Some(true));
     for value in [false, true] {
         app.set_option(&egui::Context::default(), "show_page_edge_shadows", if value { "true" } else { "false" }).unwrap();
@@ -220,12 +220,12 @@ fn page_shadow_preference_round_trips_and_ignores_invalid_settings() {
 
 /// An app on the default host with test services: no wake-ups, no autosave folder, the GitHub update
 /// source, a fresh intake and an inline watch (as `tests/it/control.rs`' `new_app`).
-fn new_app() -> pdfcraft_ui_egui::PdfCraftApp {
+fn new_app() -> pdfcraft_ui_egui::PDFgearApp {
     use craft::host::{AppInfo, Host, Wake};
     use craft::platform::clipboard::{Clipboard, SystemClipboard};
     use craft::platform::open::FileIntake;
     use craft::platform::watch::FileWatch;
-    let host = Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "test" }).build();
+    let host = Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "test" }).build();
     let services = pdfcraft_ui_egui::AppServices::new(
         Wake::none(),
         Clipboard::new(SystemClipboard::new()),
@@ -234,7 +234,7 @@ fn new_app() -> pdfcraft_ui_egui::PdfCraftApp {
         FileIntake::new(Wake::none()).0,
         FileWatch::new(Wake::none()).inline(),
     );
-    pdfcraft_ui_egui::PdfCraftApp::with_host(std::sync::Arc::new(host), services)
+    pdfcraft_ui_egui::PDFgearApp::with_host(std::sync::Arc::new(host), services)
 }
 
 /// The app's command and option entry points with the harness's own context (L-208).
@@ -242,7 +242,7 @@ trait AppHarness {
     fn set_option(&mut self, key: &str, value: &str) -> Result<(), String>;
 }
 
-impl AppHarness for egui_kittest::Harness<'_, pdfcraft_ui_egui::PdfCraftApp> {
+impl AppHarness for egui_kittest::Harness<'_, pdfcraft_ui_egui::PDFgearApp> {
     fn set_option(&mut self, key: &str, value: &str) -> Result<(), String> {
         let ctx = self.ctx.clone();
         self.state_mut().set_option(&ctx, key, value)

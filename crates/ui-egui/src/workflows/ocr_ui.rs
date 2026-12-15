@@ -16,7 +16,7 @@ use pdfcraft_engine::ocr::{EngineChoice, LANGUAGES, MergeStrategy, OcrGuard, Ocr
 
 use super::job_count::JobCount;
 // PLAN: assumed `crate::notices::{set_progress, end_progress, ProgressKey, ProgressNotice}` from pdf-chrome-w19 (free functions taking the app).
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 use crate::notices::{self, ProgressKey, ProgressNotice};
 
 /// Which pages to read.
@@ -182,7 +182,7 @@ fn parse_strategy(id: &str) -> MergeStrategy {
     }
 }
 
-/// A page Edit should read now (see [`PdfCraftApp::scan_to_read`]).
+/// A page Edit should read now (see [`PDFgearApp::scan_to_read`]).
 struct ScanToRead {
     view: usize,
     doc: DocId,
@@ -209,10 +209,10 @@ pub struct OcrRun {
     /// The dialog promised an editable document: the result goes to the OCR Verify screen
     /// (whose Accept produces the editable document), not to an invisible layer.
     pub editable: bool,
-    /// The web build reads the pages in Web Workers, pumped by [`PdfCraftApp::poll_ocr`].
+    /// The web build reads the pages in Web Workers, pumped by [`PDFgearApp::poll_ocr`].
     #[cfg(target_arch = "wasm32")]
     pub web: Option<crate::ocr_web::Pages>,
-    /// What the web workers read, kept until [`PdfCraftApp::poll_ocr`] takes it (an automatic run
+    /// What the web workers read, kept until [`PDFgearApp::poll_ocr`] takes it (an automatic run
     /// holds it back while Read mode or a dialog is up).
     #[cfg(target_arch = "wasm32")]
     pub web_result: Option<Result<Vec<OcrPage>, String>>,
@@ -269,7 +269,7 @@ fn engine_unavailable_text(engine: EngineChoice) -> Option<String> {
     Some(match engine {
         EngineChoice::Tesseract => crate::i18n::t(&why).to_string(),
         _ => tl!(
-            "Text recognition isn't installed: its model files are missing. Reinstall PdfCraft, or set PDFCRAFT_MODELS to the folder that holds them."
+            "Text recognition isn't installed: its model files are missing. Reinstall PDFgear, or set PDFCRAFT_MODELS to the folder that holds them."
         )
         .to_string(),
     })
@@ -477,7 +477,7 @@ fn recognize_dialog(fields: &mut DialogFields, count: usize, current: usize) -> 
     dialog
 }
 
-impl PdfCraftApp {
+impl PDFgearApp {
     /// Why Recognize Text cannot start on document `id` now: a run is going, or the document is
     /// read-only. The one rule for opening the dialog and for confirming it.
     fn ocr_start_refusal(&self, id: DocId) -> Option<String> {
@@ -499,7 +499,7 @@ impl PdfCraftApp {
         let current = self.views[vi].current() + 1;
         let fields = fields_from(&self.ocr_draft, count);
         let dialog = HostedParamDialog::new(ctx, "ocr.recognize", fields, move |f| recognize_dialog(f, count, current)).held_ok();
-        // PLAN: assumed `crate::dialogs::host::open(app: &mut PdfCraftApp, dialog: HostedParamDialog)` from pdf-dialogs-w4.
+        // PLAN: assumed `crate::dialogs::host::open(app: &mut PDFgearApp, dialog: HostedParamDialog)` from pdf-dialogs-w4.
         crate::dialogs::host::open(self, dialog);
     }
 
@@ -1199,29 +1199,29 @@ mod tests {
         Session::new().create_from_images(&[("scan.png".into(), png)]).unwrap().to_vec()
     }
 
-    fn app_with(pdf: Vec<u8>) -> PdfCraftApp {
-        let mut app = PdfCraftApp::for_unit_tests();
+    fn app_with(pdf: Vec<u8>) -> PDFgearApp {
+        let mut app = PDFgearApp::for_unit_tests();
         app.open_bytes(&egui::Context::default(), "doc.pdf", None, pdf).unwrap();
         app.quick_tool = QuickTool::EditText;
         app
     }
 
-    fn found(app: &mut PdfCraftApp) -> Option<usize> {
+    fn found(app: &mut PDFgearApp) -> Option<usize> {
         app.scan_to_read().map(|s| s.page)
     }
 
     /// The app on a host whose jobs run only when the test runs them, with the scan open and Edit on.
-    fn app_on_manual_jobs() -> (PdfCraftApp, Arc<ManualJobs>) {
+    fn app_on_manual_jobs() -> (PDFgearApp, Arc<ManualJobs>) {
         let jobs = Arc::new(ManualJobs::new());
-        let host = craft::host::Host::builder(AppInfo { id: "pdfcraft-test", name: "PdfCraft", version: "0" }).jobs(jobs.clone()).build();
-        let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
+        let host = craft::host::Host::builder(AppInfo { id: "pdfcraft-test", name: "PDFgear", version: "0" }).jobs(jobs.clone()).build();
+        let mut app = PDFgearApp::for_unit_tests_on(Arc::new(host));
         app.open_bytes(&egui::Context::default(), "doc.pdf", None, scan()).unwrap();
         app.quick_tool = QuickTool::EditText;
         (app, jobs)
     }
 
     /// Closes every dialog the host holds, as the user closing them would.
-    fn close_dialogs(app: &mut PdfCraftApp) {
+    fn close_dialogs(app: &mut PDFgearApp) {
         let ctx = egui::Context::default();
         let ids: Vec<_> = app.dialogs.open_dialogs().iter().map(|d| d.id).collect();
         for id in ids {
@@ -1232,7 +1232,7 @@ mod tests {
     }
 
     /// The text of the notices posted so far.
-    fn posted(app: &mut PdfCraftApp) -> String {
+    fn posted(app: &mut PDFgearApp) -> String {
         crate::notices::texts(app, &egui::Context::default()).join("; ")
     }
 
@@ -1250,7 +1250,7 @@ mod tests {
     }
 
     /// A run on the active document, as the start of one leaves it.
-    fn run_of(app: &PdfCraftApp, automatic: bool, editable: bool) -> OcrRun {
+    fn run_of(app: &PDFgearApp, automatic: bool, editable: bool) -> OcrRun {
         let doc = app.active_ids().unwrap().1;
         let generation = app.session.get(doc).unwrap().edit_generation();
         OcrRun {
@@ -1263,7 +1263,7 @@ mod tests {
     }
 
     /// Puts `result` in the runs' queue as the job would, by running the host's waiting jobs.
-    fn deliver(app: &PdfCraftApp, jobs: &ManualJobs, doc: DocId, result: Result<Vec<OcrPage>, String>) {
+    fn deliver(app: &PDFgearApp, jobs: &ManualJobs, doc: DocId, result: Result<Vec<OcrPage>, String>) {
         app.ocr_runs.submit(doc, craft::host::queue::Priority::default(), move |_| result);
         jobs.run_all();
         assert!(app.ocr_runs.counts().finished > 0, "the result reached the queue");
@@ -1340,7 +1340,7 @@ mod tests {
     /// so no OCR models are needed.
     #[test]
     fn the_result_of_an_automatic_run_waits_for_read_mode_and_dialogs() {
-        let label = |app: &PdfCraftApp| app.session.get(app.active_ids().unwrap().1).unwrap().can_undo().map(String::from);
+        let label = |app: &PDFgearApp| app.session.get(app.active_ids().unwrap().1).unwrap().can_undo().map(String::from);
 
         let (mut app, jobs) = app_on_manual_jobs();
         let doc = app.active_ids().unwrap().1;
@@ -1534,7 +1534,7 @@ mod tests {
     /// write the same output: the batch stops before anything is read or written.
     #[test]
     fn inputs_that_share_a_file_name_are_refused_before_anything_is_read() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let dir = std::env::temp_dir().join(format!("pdfcraft-ocr-same-name-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("fixture");
         app.ocr_draft.output_folder = Some(dir.to_string_lossy().into_owned());
@@ -1556,7 +1556,7 @@ mod tests {
     /// and its collision pre-flight still stops the batch before the first page is read.
     #[test]
     fn a_remembered_output_folder_is_used_and_still_preflights_collisions() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let dir = std::env::temp_dir().join(format!("pdfcraft-ocr-folder-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("fixture");
         std::fs::write(dir.join("a.pdf"), b"would be overwritten").expect("fixture");
@@ -1577,7 +1577,7 @@ mod tests {
     /// writes nothing, so words read before a redaction cannot come back as invisible text.
     #[test]
     fn a_result_that_arrives_after_the_document_changed_is_refused() {
-        let mut app = PdfCraftApp::for_unit_tests();
+        let mut app = PDFgearApp::for_unit_tests();
         let pdf = pdfcraft_engine::Session::new().create_from_text("t", "Typed text").expect("fixture");
         app.open_bytes(&egui::Context::default(), "a.pdf", None, pdf.to_vec()).expect("opens");
         let id = app.active_ids().expect("a document").1;

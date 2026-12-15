@@ -15,7 +15,7 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_engine::commands::COMMANDS;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 use serde_json::json;
 
 fn fixture(n: usize) -> Vec<u8> {
@@ -44,7 +44,7 @@ fn fixture(n: usize) -> Vec<u8> {
 }
 
 /// An app with three pages open, and the control channel attached for what only `ui.state` reports.
-fn harness_controlled() -> (Harness<'static, PdfCraftApp>, ControlClient) {
+fn harness_controlled() -> (Harness<'static, PDFgearApp>, ControlClient) {
     let (tx, rx) = std::sync::mpsc::channel();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
@@ -60,34 +60,34 @@ fn harness_controlled() -> (Harness<'static, PdfCraftApp>, ControlClient) {
     (h, tx)
 }
 
-fn harness() -> Harness<'static, PdfCraftApp> {
+fn harness() -> Harness<'static, PDFgearApp> {
     harness_controlled().0
 }
 
 /// Whether the palette is on screen: its command rows are list-box options in the access tree.
-fn palette_open(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn palette_open(h: &Harness<'static, PDFgearApp>) -> bool {
     h.query_all_by_role(egui::accesskit::Role::ListBoxOption).next().is_some()
 }
 
 /// Whether the comments panel is open, as the dock layout `ui.state` reports it says.
 // PLAN: assumed `ui.state["side_panels"]` (pdf-hub-w3, from `side_panels::state`) names the open
 // panel; the panel is found by its name, not by the report's shape.
-fn comments_panel_open(h: &mut Harness<'static, PdfCraftApp>, c: &ControlClient) -> bool {
+fn comments_panel_open(h: &mut Harness<'static, PDFgearApp>, c: &ControlClient) -> bool {
     ok(h, c, "ui.state", json!({}))["side_panels"].to_string().to_lowercase().contains("comment")
 }
 
 /// Whether the last frame asked the window to close.
-fn close_requested(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn close_requested(h: &Harness<'static, PDFgearApp>) -> bool {
     h.output().viewport_output.values().any(|v| v.commands.iter().any(|c| matches!(c, egui::ViewportCommand::Close)))
 }
 
 /// Whether the export dialog a tool opens is on screen: the only dialog these tests open.
-fn export_open(h: &Harness<'static, PdfCraftApp>) -> bool {
+fn export_open(h: &Harness<'static, PDFgearApp>) -> bool {
     support::dialog_open(h)
 }
 
 /// Runs the registry command `id` as the menu does, with the harness's own context.
-fn run_command(h: &mut Harness<'static, PdfCraftApp>, id: &str) {
+fn run_command(h: &mut Harness<'static, PDFgearApp>, id: &str) {
     let ctx = h.ctx.clone();
     h.state_mut().run_command(&ctx, id);
 }
@@ -269,7 +269,7 @@ fn disabled_commands_explain_themselves() {
 }
 
 /// An app on a file service that answers the first pick with `picked`, none queued when `None`.
-fn harness_picking(picked: Option<&std::path::Path>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
+fn harness_picking(picked: Option<&std::path::Path>, setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Harness<'static, PDFgearApp> {
     let files = match picked {
         Some(path) => ScriptedFiles::answering([Picked::Paths(vec![path.to_path_buf()])]).with_file(path, fixture(2)),
         None => ScriptedFiles::new(),
@@ -337,7 +337,7 @@ fn a_tool_chosen_with_an_already_open_file_focuses_its_tab_and_still_runs() {
 
 /// One row of the chord table: what the user does and what the app must do, on a harness with
 /// three pages open.
-type ChordRow = (&'static str, fn(&mut Harness<'static, PdfCraftApp>, &ControlClient));
+type ChordRow = (&'static str, fn(&mut Harness<'static, PDFgearApp>, &ControlClient));
 
 /// The app's platform split of chords (the runtime fires catalog chords; these are the ones whose
 /// meaning differs by platform or that leave a state the next frame could undo).
@@ -359,15 +359,15 @@ fn platform_split_chords_fire_their_commands() {
     }
 }
 
-fn ctrl_m_opens_comments_on_windows(h: &mut Harness<'static, PdfCraftApp>, c: &ControlClient) {
+fn ctrl_m_opens_comments_on_windows(h: &mut Harness<'static, PDFgearApp>, c: &ControlClient) {
     ctrl_m_opens_comments(h, c, OperatingSystem::Windows);
 }
 
-fn ctrl_m_opens_comments_on_linux(h: &mut Harness<'static, PdfCraftApp>, c: &ControlClient) {
+fn ctrl_m_opens_comments_on_linux(h: &mut Harness<'static, PDFgearApp>, c: &ControlClient) {
     ctrl_m_opens_comments(h, c, OperatingSystem::Nix);
 }
 
-fn ctrl_m_opens_comments(h: &mut Harness<'static, PdfCraftApp>, c: &ControlClient, os: OperatingSystem) {
+fn ctrl_m_opens_comments(h: &mut Harness<'static, PDFgearApp>, c: &ControlClient, os: OperatingSystem) {
     h.ctx.set_os(os);
     h.run_steps(2);
     assert!(!comments_panel_open(h, c), "{os:?}: starts without the comments panel");
@@ -379,7 +379,7 @@ fn ctrl_m_opens_comments(h: &mut Harness<'static, PdfCraftApp>, c: &ControlClien
     }
 }
 
-fn mac_cmd_m_is_left_to_the_os(h: &mut Harness<'static, PdfCraftApp>, c: &ControlClient) {
+fn mac_cmd_m_is_left_to_the_os(h: &mut Harness<'static, PDFgearApp>, c: &ControlClient) {
     h.ctx.set_os(OperatingSystem::Mac);
     h.run_steps(2);
     let command_m = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
@@ -391,7 +391,7 @@ fn mac_cmd_m_is_left_to_the_os(h: &mut Harness<'static, PdfCraftApp>, c: &Contro
     assert!(!comments_panel_open(h, c), "no app command ran");
 }
 
-fn mac_cmd_w_closes_the_tab(h: &mut Harness<'static, PdfCraftApp>, _c: &ControlClient) {
+fn mac_cmd_w_closes_the_tab(h: &mut Harness<'static, PDFgearApp>, _c: &ControlClient) {
     h.ctx.set_os(OperatingSystem::Mac);
     h.run_steps(2);
     h.key_press_modifiers(Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE }, Key::W);
@@ -402,14 +402,14 @@ fn mac_cmd_w_closes_the_tab(h: &mut Harness<'static, PdfCraftApp>, _c: &ControlC
 /// Ctrl+Tab and Ctrl+Shift+Tab step through the tabs in the strip's order, wrap around at either
 /// end and include the Combine files tab after the documents (#1542). A Windows or Linux Ctrl
 /// press is both `ctrl` and `command`.
-fn ctrl_tab_steps_and_wraps(h: &mut Harness<'static, PdfCraftApp>, _c: &ControlClient) {
+fn ctrl_tab_steps_and_wraps(h: &mut Harness<'static, PDFgearApp>, _c: &ControlClient) {
     let ctx_h = h.ctx.clone();
     h.state_mut().open_bytes(&ctx_h, "second.pdf", None, fixture(1)).unwrap();
     let ctx_h = h.ctx.clone();
     h.state_mut().open_bytes(&ctx_h, "third.pdf", None, fixture(1)).unwrap();
     h.run_steps(3);
     let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
-    let press = |h: &mut Harness<'static, PdfCraftApp>, modifiers: Modifiers| {
+    let press = |h: &mut Harness<'static, PDFgearApp>, modifiers: Modifiers| {
         h.key_press_modifiers(modifiers, Key::Tab);
         h.run_steps(2);
         h.state().active
@@ -441,7 +441,7 @@ fn ctrl_tab_steps_and_wraps(h: &mut Harness<'static, PdfCraftApp>, _c: &ControlC
     }
 }
 
-fn escape_leaves_full_screen(h: &mut Harness<'static, PdfCraftApp>, _c: &ControlClient) {
+fn escape_leaves_full_screen(h: &mut Harness<'static, PDFgearApp>, _c: &ControlClient) {
     assert!(!h.state().full_screen());
     h.key_press_modifiers(Modifiers::COMMAND, Key::L);
     h.run_steps(2);
@@ -507,7 +507,7 @@ fn the_pages_menu_comes_from_the_registry() {
 fn the_palette_runs_what_is_picked_in_it() {
     use egui_kittest::kittest::NodeT;
     // Ctrl+K, type `query`, then Enter or a click on the row labelled `label`, which must be enabled.
-    fn pick(h: &mut Harness<'static, PdfCraftApp>, query: &str, label: &str, click: bool) {
+    fn pick(h: &mut Harness<'static, PDFgearApp>, query: &str, label: &str, click: bool) {
         h.key_press_modifiers(Modifiers::COMMAND, Key::K);
         h.run_steps(3);
         assert!(palette_open(h), "Ctrl+K opens the palette");
@@ -527,7 +527,7 @@ fn the_palette_runs_what_is_picked_in_it() {
     }
     let mut h = harness();
     let id = h.state().views[0].id;
-    let rotation = |h: &Harness<'static, PdfCraftApp>| h.state().session.get(id).unwrap().info.pages[0].rotation;
+    let rotation = |h: &Harness<'static, PDFgearApp>| h.state().session.get(id).unwrap().info.pages[0].rotation;
     pick(&mut h, "rotate pages clockwise", "Rotate pages clockwise", false);
     assert_eq!(rotation(&h), 90, "Enter ran the command");
     pick(&mut h, "rotate pages clockwise", "Rotate pages clockwise", true);
@@ -543,9 +543,9 @@ fn the_open_palette_holds_the_window() {
     use egui_kittest::kittest::NodeT;
     let mut h = harness();
     let id = h.state().views[0].id;
-    let rotation = |h: &Harness<'static, PdfCraftApp>| h.state().session.get(id).unwrap().info.pages[0].rotation;
+    let rotation = |h: &Harness<'static, PDFgearApp>| h.state().session.get(id).unwrap().info.pages[0].rotation;
     let print_disabled =
-        |h: &Harness<'static, PdfCraftApp>| h.get_by_role_and_label(egui::accesskit::Role::Button, "Print…").accesskit_node().is_disabled();
+        |h: &Harness<'static, PDFgearApp>| h.get_by_role_and_label(egui::accesskit::Role::Button, "Print…").accesskit_node().is_disabled();
     assert!(h.execute("page.rotate"));
     h.run_steps(3);
     assert_eq!(rotation(&h), 90);
@@ -570,7 +570,7 @@ fn the_open_palette_holds_the_window() {
 fn a_dialog_over_the_open_palette_disables_its_rows() {
     use egui_kittest::kittest::NodeT;
     let mut h = harness();
-    let row_disabled = |h: &Harness<'static, PdfCraftApp>| {
+    let row_disabled = |h: &Harness<'static, PDFgearApp>| {
         let row =
             h.get_by(|n| n.role() == egui::accesskit::Role::ListBoxOption && n.label().is_some_and(|l| l.starts_with("Rotate pages clockwise")));
         row.accesskit_node().is_disabled()

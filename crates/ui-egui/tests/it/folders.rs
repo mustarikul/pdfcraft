@@ -10,7 +10,7 @@ use craft::host::{ManualJobs, Picked, ScriptedFiles};
 use craft::ui::shell::PINNED_FILES_SHOWN;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::PDFgearApp;
 use pdfcraft_ui_egui::folders_ui::{MAX_PINNED, folder_name, location};
 
 /// A one-page PDF.
@@ -54,7 +54,7 @@ impl Drop for TempFolder {
 
 /// An app on a host whose jobs wait in `jobs` until a test runs them, and whose pickers answer from `files`.
 struct Session {
-    h: Harness<'static, PdfCraftApp>,
+    h: Harness<'static, PDFgearApp>,
     jobs: Arc<ManualJobs>,
 }
 
@@ -67,7 +67,7 @@ impl Session {
     }
 }
 
-fn session(files: ScriptedFiles, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Session {
+fn session(files: ScriptedFiles, setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Session {
     let jobs = Arc::new(ManualJobs::new());
     let host_jobs = jobs.clone();
     let files = Arc::new(files);
@@ -87,7 +87,7 @@ fn session(files: ScriptedFiles, setup: impl FnOnce(&mut PdfCraftApp) + 'static)
     s
 }
 
-fn plain(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Session {
+fn plain(setup: impl FnOnce(&mut PDFgearApp) + 'static) -> Session {
     session(ScriptedFiles::new(), setup)
 }
 
@@ -313,6 +313,6 @@ fn pinning_is_limited_and_never_duplicates() {
     assert_eq!(app.pinned.folders.len(), MAX_PINNED, "and adds nothing");
     assert!(!app.pin_folder(&Path::new(root).join("one-too-many").to_string_lossy()));
     s.h.run_steps(2);
-    // PLAN: assumed `support::shown_notice(&Harness<PdfCraftApp>) -> Option<String>` (pdf-chrome-w9).
+    // PLAN: assumed `support::shown_notice(&Harness<PDFgearApp>) -> Option<String>` (pdf-chrome-w9).
     assert!(crate::support::shown_notice(&s.h).is_some_and(|m| m.contains("Unpin one first")), "the user is told");
 }

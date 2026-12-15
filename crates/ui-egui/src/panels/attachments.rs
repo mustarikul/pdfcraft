@@ -11,7 +11,7 @@ use craft::ui::primitives::IconSpec;
 
 use super::right::PanelResult;
 use super::{empty_state, human_size};
-use crate::PdfCraftApp;
+use crate::PDFgearApp;
 
 const SAVE: TrailingPart = TrailingPart::new(0);
 const OPEN: TrailingPart = TrailingPart::new(1);
@@ -48,7 +48,7 @@ fn is_pdf(a: &pdfcraft_render::Attachment) -> bool {
 }
 
 /// Show the Attachments panel for the active document.
-pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui, cx: &mut BodyCx<'_>) -> PanelResult {
+pub(crate) fn show(app: &mut PDFgearApp, ui: &mut egui::Ui, cx: &mut BodyCx<'_>) -> PanelResult {
     let mut result = PanelResult::default();
     let Some((_, id)) = app.active_ids() else { return result };
     let Some(doc) = app.session.get(id) else { return result };
@@ -96,7 +96,7 @@ pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui, cx: &mut BodyCx<'_>
         },
     );
     // A double click opens a PDF in a new tab, as Acrobat opens an attachment; any other file is saved,
-    // since PdfCraft opens only PDFs.
+    // since PDFgear opens only PDFs.
     // The row the open context menu belongs to lives in the panel body's memory, not in egui's temp data.
     let menu_slot = cx.id.with("attachment-menu-row");
     for event in &out.events {

@@ -9,7 +9,7 @@ use craft::platform::clipboard::{Clipboard, EventClipboard};
 use craft::platform::open::FileIntake;
 use craft::platform::watch::FileWatch;
 use egui_kittest::Harness;
-use pdfcraft_ui_egui::{AppServices, PdfCraftApp};
+use pdfcraft_ui_egui::{AppServices, PDFgearApp};
 
 use crate::support;
 use crate::support::AppHarness as _;
@@ -38,10 +38,10 @@ fn fixture() -> Vec<u8> {
 
 /// The app on a host whose picks stay open until the test answers them, with the files that
 /// host is asked for.
-fn harness() -> (Harness<'static, PdfCraftApp>, Arc<ScriptedFiles>) {
+fn harness() -> (Harness<'static, PDFgearApp>, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held());
     let jobs = Arc::new(ManualJobs::new());
-    let host = Arc::new(Host::builder(AppInfo { id: "pdfcraft", name: "PdfCraft", version: "0" }).jobs(jobs.clone()).files(files.clone()).build());
+    let host = Arc::new(Host::builder(AppInfo { id: "pdfcraft", name: "PDFgear", version: "0" }).jobs(jobs.clone()).files(files.clone()).build());
 
     let (intake, _sender) = FileIntake::new(Wake::none());
     let services = AppServices::new(
@@ -56,7 +56,7 @@ fn harness() -> (Harness<'static, PdfCraftApp>, Arc<ScriptedFiles>) {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
-            let mut app = PdfCraftApp::with_host(host, services);
+            let mut app = PDFgearApp::with_host(host, services);
             app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "a.pdf", None, fixture()).unwrap();
             app.open_bytes(&egui::Context::default(), "b.pdf", None, fixture()).unwrap();
@@ -68,7 +68,7 @@ fn harness() -> (Harness<'static, PdfCraftApp>, Arc<ScriptedFiles>) {
     (h, files)
 }
 
-fn dirty(app: &PdfCraftApp, view: usize) -> bool {
+fn dirty(app: &PDFgearApp, view: usize) -> bool {
     app.session.get(app.views[view].id).is_some_and(|d| d.dirty)
 }
 
